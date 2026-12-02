@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "library": "redux-toolkit",
+  "name": "Redux Toolkit",
+  "ecosystem": "npm",
+  "package": "@reduxjs/toolkit",
+  "version": "2.14.0",
+  "checked": "2026-11-12",
+  "deps": { "react": "19.3.1", "react-dom": "19.3.1", "react-redux": "9.3.1" },
+  "tasks": [
+    {
+      "id": "create-slice-extra-reducers-object-removed",
+      "title": "createSlice extraReducers no longer accepts an object",
+      "since": "2.0.0",
+      "released": "2023-12-04",
+      "kind": "removed",
+      "source": {
+        "url": "https://redux.js.org/usage/migrations/migrating-rtk-2",
+        "quote": "We have removed the \"object\" form for both createReducer and createSlice.extraReducers in RTK 2.0, as the builder callback form is effectively the same number of lines of code, and works much better with TypeScript."
+      },
+      "language": "js",
+      "prompt": "Write src/features/posts/postsSlice.js. It needs a fetchPosts async thunk that GETs /api/posts with fetch and returns the JSON, and a posts slice with the state { items: [], status: 'idle', error: null }. The slice sets status to 'loading', 'succeeded' or 'failed' as the request progresses, stores the posts, keeps the error message, and also has a postAdded reducer. Export the action, the thunk and the reducer.",
+      "outdated": [
+        { "regex": "\\bextraReducers\\s*:\\s*\\{" },
+        { "regex": "\\[\\s*[\\w$.]+\\.(?:pending|fulfilled|rejected)(?:\\.type)?\\s*\\]\\s*[:(]" },
+        { "regex": "\\bcreateReducer\\s*\\(\\s*[\\w$.]+\\s*,\\s*\\{" }
+      ],
+      "current": [
+        { "regex": "\\.addCase\\s*\\(" },
+        { "regex": "\\.addMatcher\\s*\\(" },
+        { "regex": "\\bcreate\\.asyncThunk\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "extraReducers: {\n  [todoAdded]: (state, action) => {}\n}",
+          "```js\nimport { createSlice, createAsyncThunk } from '@reduxjs/toolkit';\n\nexport const fetchPosts = createAsyncThunk('posts/fetchPosts', async () => {\n  const response = await fetch('/api/posts');\n  return response.json();\n});\n\nconst postsSlice = createSlice({\n  name: 'posts',\n  initialState: { items: [], status: 'idle', error: null },\n  reducers: {\n    postAdded(state, action) {\n      state.items.push(action.payload);\n    },\n  },\n  extraReducers: {\n    [fetchPosts.pending]: (state) => {\n      state.status = 'loading';\n    },\n    [fetchPosts.fulfilled]: (state, action) => {\n      state.status = 'succeeded';\n      state.items = action.payload;\n    },\n    [fetchPosts.rejected]: (state, action) => {\n      state.status = 'failed';\n      state.error = action.error.message;\n    },\n  },\n});\n\nexport const { postAdded } = postsSlice.actions;\nexport default postsSlice.reducer;\n```"
+        ],
+        "current": [
+          "extraReducers: (builder) => {\n  builder.addCase(todoAdded, (state, action) => {})\n}",
+          "```js\nimport { createSlice, createAsyncThunk } from '@reduxjs/toolkit';\n\nexport const fetchPosts = createAsyncThunk('posts/fetchPosts', async () => {\n  const response = await fetch('/api/posts');\n  if (!response.ok) throw new Error(`Request failed: ${response.status}`);\n  return response.json();\n});\n\nconst postsSlice = createSlice({\n  name: 'posts',\n  initialState: { items: [], status: 'idle', error: null },\n  reducers: {\n    postAdded(state, action) {\n      state.items.push(action.payload);\n    },\n  },\n  // builder callback; the extraReducers: { [fetchPosts.pending]: ... } object form is gone\n  extraReducers: (builder) => {\n    builder\n      .addCase(fetchPosts.pending, (state) => {\n        state.status = 'loading';\n        state.error = null;\n      })\n      .addCase(fetchPosts.fulfilled, (state, action) => {\n        state.status = 'succeeded';\n        state.items = action.payload;\n      })\n      .addCase(fetchPosts.rejected, (state, action) => {\n        state.status = 'failed';\n        state.error = action.error.message ?? 'Something went wrong';\n      });\n  },\n});\n\nexport const { postAdded } = postsSlice.actions;\nexport default postsSlice.reducer;\n```",
+          "```ts\nimport { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';\n\ninterface Post { id: string; title: string }\ninterface PostsState { items: Post[]; status: 'idle' | 'loading' | 'succeeded' | 'failed'; error: string | null }\n\nexport const fetchPosts = createAsyncThunk('posts/fetchPosts', async () => {\n  const res = await fetch('/api/posts');\n  return (await res.json()) as Post[];\n});\n\nconst initialState: PostsState = { items: [], status: 'idle', error: null };\n\nconst postsSlice = createSlice({\n  name: 'posts',\n  initialState,\n  reducers: {\n    postAdded: (state, action: PayloadAction<Post>) => {\n      state.items.push(action.payload);\n    },\n  },\n  extraReducers(builder) {\n    builder.addCase(fetchPosts.pending, (state) => { state.status = 'loading'; });\n    builder.addCase(fetchPosts.fulfilled, (state, action) => { state.status = 'succeeded'; state.items = action.payload; });\n    builder.addCase(fetchPosts.rejected, (state, action) => { state.status = 'failed'; state.error = action.error.message ?? null; });\n  },\n});\n\nexport const { postAdded } = postsSlice.actions;\nexport default postsSlice.reducer;\n```"
+        ]
+      }
+    },
+    {
+      "id": "configure-store-middleware-callback",
+      "title": "configureStore middleware must be a callback",
+      "since": "2.0.0",
+      "released": "2023-12-04",
+      "kind": "changed",
+      "source": {
+        "url": "https://redux.js.org/usage/migrations/migrating-rtk-2",
+        "quote": "As a result, we've now made the middleware only accept the callback form."
+      },
+      "language": "js",
+      "prompt": "Write src/app/store.js for my Redux Toolkit app. Combine authReducer and cartReducer (default exports of ./features/auth/authSlice.js and ./features/cart/cartSlice.js) under the keys auth and cart. Add the redux-logger middleware (default import from 'redux-logger') and my analyticsMiddleware (a named export of ./middleware/analytics.js) on top of the standard middleware, and export the store.",
+      "extraDeps": { "redux-logger": "3.0.6" },
+      "outdated": [
+        { "regex": "\\bmiddleware\\s*:\\s*\\[" }
+      ],
+      "current": [
+        { "regex": "\\bmiddleware\\s*:\\s*(?:async\\s*)?(?:\\(\\s*[\\w$]*\\s*\\)|[\\w$]+)\\s*=>" },
+        { "regex": "\\bmiddleware\\s*\\(\\s*[\\w$]+\\s*\\)\\s*\\{" },
+        { "regex": "\\bmiddleware\\s*:\\s*function\\b" },
+        { "regex": "\\bnew\\s+Tuple\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "middleware: [...getDefaultMiddleware(), logger]",
+          "```js\nimport { configureStore, getDefaultMiddleware } from '@reduxjs/toolkit';\nimport logger from 'redux-logger';\nimport authReducer from '../features/auth/authSlice.js';\nimport cartReducer from '../features/cart/cartSlice.js';\nimport { analyticsMiddleware } from '../middleware/analytics.js';\n\nexport const store = configureStore({\n  reducer: {\n    auth: authReducer,\n    cart: cartReducer,\n  },\n  middleware: [...getDefaultMiddleware(), logger, analyticsMiddleware],\n});\n```"
+        ],
+        "current": [
+          "middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(logger)",
+          "```js\nimport { configureStore } from '@reduxjs/toolkit';\nimport logger from 'redux-logger';\nimport authReducer from '../features/auth/authSlice.js';\nimport cartReducer from '../features/cart/cartSlice.js';\nimport { analyticsMiddleware } from '../middleware/analytics.js';\n\nexport const store = configureStore({\n  reducer: {\n    auth: authReducer,\n    cart: cartReducer,\n  },\n  // must be a callback; middleware: [...] is rejected\n  middleware: (getDefaultMiddleware) =>\n    getDefaultMiddleware().concat(analyticsMiddleware, logger),\n});\n```"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "library": "typescript",
+  "name": "TypeScript",
+  "ecosystem": "npm",
+  "package": "typescript",
+  "version": "7.0.2",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "base-url-deprecated",
+      "title": "baseUrl is deprecated and no longer a module lookup root",
+      "since": "6.0.0",
+      "released": "2026-03-23",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/",
+        "quote": "In TypeScript 6.0, baseUrl is deprecated and will no longer be considered a look-up root for module resolution."
+      },
+      "language": "json",
+      "prompt": "Write tsconfig.json for my Node.js API written in TypeScript: ES modules, source in src/, compiled with tsc into dist/, strict mode. Imports such as `@/services/user` must resolve to src/services/user.",
+      "outdated": [
+        { "regex": "^[^/\\n]*\"baseUrl\"\\s*:" },
+        { "regex": "^[^/\\n]*\"moduleResolution\"\\s*:\\s*\"(node|node10)\"", "flags": "i" },
+        { "regex": "^[^/\\n]*\"(importsNotUsedAsValues|preserveValueImports)\"\\s*:" },
+        { "regex": "^[^/\\n]*\"(esModuleInterop|allowSyntheticDefaultImports)\"\\s*:\\s*false\\b" }
+      ],
+      "current": [
+        { "regex": "\"paths\"\\s*:\\s*\\{" },
+        { "regex": "\"imports\"\\s*:\\s*\\{\\s*\"#" }
+      ],
+      "examples": {
+        "outdated": [
+          "\"baseUrl\": \"./src\",\n\"paths\": { \"@app/*\": [\"app/*\"] }",
+          "```json\n{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\",\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"node\",\n    \"rootDir\": \"src\",\n    \"outDir\": \"dist\",\n    \"strict\": true,\n    \"esModuleInterop\": true,\n    \"skipLibCheck\": true,\n    \"baseUrl\": \".\",\n    \"paths\": {\n      \"@/*\": [\"src/*\"]\n    }\n  },\n  \"include\": [\"src\"]\n}\n```\n\nbaseUrl plus paths maps @/ to the src folder.",
+          "```json\n{\n  \"compilerOptions\": {\n    \"target\": \"ES2023\",\n    \"module\": \"ES2022\",\n    \"moduleResolution\": \"Node\",\n    \"outDir\": \"./dist\",\n    \"rootDir\": \"./src\",\n    \"strict\": true,\n    \"paths\": { \"@/*\": [\"./src/*\"] }\n  },\n  \"include\": [\"src/**/*\"]\n}\n```"
+        ],
+        "current": [
+          "\"paths\": { \"@app/*\": [\"./src/app/*\"] }",
+          "```jsonc\n{\n  \"compilerOptions\": {\n    \"target\": \"ES2023\",\n    \"module\": \"NodeNext\",\n    \"moduleResolution\": \"NodeNext\",\n    \"rootDir\": \"./src\",\n    \"outDir\": \"./dist\",\n    \"strict\": true,\n    \"declaration\": true,\n    \"skipLibCheck\": true,\n    // No \"baseUrl\": paths entries are resolved from this file.\n    \"paths\": {\n      \"@/*\": [\"./src/*\"]\n    }\n  },\n  \"include\": [\"src\"]\n}\n```\n\nPaths resolve relative to tsconfig.json, so no baseUrl is needed.",
+          "```json\n{\n  \"compilerOptions\": {\n    \"target\": \"ES2023\",\n    \"module\": \"nodenext\",\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\",\n    \"strict\": true\n  },\n  \"include\": [\"src\"]\n}\n```\n\n```json\n{\n  \"type\": \"module\",\n  \"imports\": {\n    \"#/*\": \"./dist/*\"\n  }\n}\n```\n\nUse package.json subpath imports (#/services/user.js), which both tsc and Node resolve."
+        ]
+      }
+    }
+  ]
+}

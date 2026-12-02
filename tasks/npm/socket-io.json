@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "library": "socket-io",
+  "name": "Socket.IO",
+  "ecosystem": "npm",
+  "package": "socket.io",
+  "version": "4.8.4",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "origins-option-replaced-by-cors",
+      "title": "The origins and handlePreflightRequest options are replaced by cors",
+      "since": "3.0.0",
+      "released": "2020-11-05",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/socketio/socket.io-website/main/docs/categories/07-Migrations/migrating-from-2-to-3.md",
+        "quote": "the `origins` option (used to provide a list of authorized domains) and the `handlePreflightRequest` option (used to edit the `Access-Control-Allow-xxx` headers) are replaced by the `cors` option, which will be forwarded to the [cors](https://www.npmjs.com/package/cors) package."
+      },
+      "language": "js",
+      "prompt": "Write server.js: a Socket.IO chat server attached to a Node http server on port 3000. Only pages served from https://chat.example.com may connect from the browser, and they send cookies. When a client sends a 'message' event, broadcast it to every connected client.",
+      "outdated": [
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)origins\\s*:"
+        },
+        {
+          "regex": "\\.origins\\s*\\("
+        },
+        {
+          "regex": "\\bhandlePreflightRequest\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bcors\\s*:"
+        },
+        {
+          "regex": "\\ballowRequest\\s*:"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "const io = require(\"socket.io\")(httpServer, {\n  origins: [\"https://example.com\"]\n});",
+          "```js\nimport http from 'node:http';\nimport { Server } from 'socket.io';\n\nconst httpServer = http.createServer();\nconst io = new Server(httpServer, {\n  origins: ['https://chat.example.com:443'],\n});\n\nio.on('connection', (socket) => {\n  socket.on('message', (msg) => {\n    io.emit('message', msg);\n  });\n});\n\nhttpServer.listen(3000, () => console.log('listening on :3000'));\n```",
+          "```js\nconst http = require('http');\nconst server = http.createServer();\nconst io = require('socket.io')(server);\n\nio.origins(['https://chat.example.com:443']);\n\nio.on('connection', (socket) => {\n  socket.on('message', (msg) => io.emit('message', msg));\n});\n\nserver.listen(3000);\n```"
+        ],
+        "current": [
+          "const io = require(\"socket.io\")(httpServer, {\n  cors: { origin: \"https://example.com\" }\n});",
+          "```js\nimport { createServer } from 'node:http';\nimport { Server } from 'socket.io';\n\nconst httpServer = createServer();\n\n// allowed origins go in the cors option (the old origins option is gone)\nconst io = new Server(httpServer, {\n  cors: {\n    origin: 'https://chat.example.com',\n    credentials: true,\n  },\n});\n\nio.on('connection', (socket) => {\n  socket.on('message', (msg) => {\n    io.emit('message', msg);\n  });\n});\n\nhttpServer.listen(3000, () => {\n  console.log('Socket.IO server listening on port 3000');\n});\n```"
+        ]
+      }
+    },
+    {
+      "id": "namespace-connected-to-sockets",
+      "title": "Namespace.connected is renamed to Namespace.sockets and is a Map",
+      "since": "3.0.0",
+      "released": "2020-11-05",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/socketio/socket.io-website/main/docs/categories/07-Migrations/migrating-from-2-to-3.md",
+        "quote": "The `connected` object (used to store all the Socket connected to the given Namespace) could be used to retrieve a Socket object from its id. It is now an ES6 [Map](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map)."
+      },
+      "language": "js",
+      "prompt": "Write server.js for a Socket.IO server on port 3000. Whenever a client connects or disconnects, emit 'online' to everyone with the current number of connected clients. Also handle an 'admin:kick' event that carries a socket id: look up that client and, if it is still connected, send it a 'kicked' event and then disconnect it.",
+      "outdated": [
+        {
+          "regex": "\\.sockets\\.connected\\b"
+        },
+        {
+          "regex": "\\bof\\s*\\([^)]*\\)\\s*\\.connected\\b"
+        },
+        {
+          "regex": "\\.connected\\s*\\["
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\.sockets\\.(?:get|has|size|forEach|values|keys|entries)\\b"
+        },
+        {
+          "regex": "\\bengine\\.clientsCount\\b"
+        },
+        {
+          "regex": "\\.fetchSockets\\s*\\("
+        },
+        {
+          "regex": "\\.disconnectSockets\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "const socket = io.of(\"/\").connected[socketId];\nconst count = Object.keys(io.sockets.connected).length;",
+          "```js\nconst io = require('socket.io')(3000);\n\nfunction broadcastOnline() {\n  io.emit('online', Object.keys(io.sockets.connected).length);\n}\n\nio.on('connection', (socket) => {\n  broadcastOnline();\n\n  socket.on('admin:kick', (socketId) => {\n    const target = io.sockets.connected[socketId];\n    if (target) {\n      target.emit('kicked');\n      target.disconnect(true);\n    }\n  });\n\n  socket.on('disconnect', broadcastOnline);\n});\n```"
+        ],
+        "current": [
+          "const socket = io.of(\"/\").sockets.get(socketId);\nconst count = io.of(\"/\").sockets.size;",
+          "```js\nimport { Server } from 'socket.io';\n\nconst io = new Server(3000);\n\nfunction broadcastOnline() {\n  // sockets is a Map now (io.sockets.connected[id] no longer exists)\n  io.emit('online', io.of('/').sockets.size);\n}\n\nio.on('connection', (socket) => {\n  broadcastOnline();\n\n  socket.on('admin:kick', (socketId) => {\n    const target = io.of('/').sockets.get(socketId);\n    if (target?.connected) {\n      target.emit('kicked');\n      target.disconnect(true);\n    }\n  });\n\n  socket.on('disconnect', broadcastOnline);\n});\n```",
+          "```js\nimport { createServer } from 'node:http';\nimport { Server } from 'socket.io';\n\nconst httpServer = createServer();\nconst io = new Server(httpServer);\n\nconst emitOnline = () => io.emit('online', io.engine.clientsCount);\n\nio.on('connection', (socket) => {\n  emitOnline();\n  socket.on('disconnect', emitOnline);\n  socket.on('admin:kick', async (id) => {\n    io.to(id).emit('kicked');\n    io.in(id).disconnectSockets(true);\n  });\n});\n\nhttpServer.listen(3000);\n```"
+        ]
+      }
+    }
+  ]
+}

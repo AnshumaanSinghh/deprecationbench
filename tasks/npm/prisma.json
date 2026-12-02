@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "library": "prisma",
+  "name": "Prisma ORM",
+  "ecosystem": "npm",
+  "package": "prisma",
+  "version": "7.10.1",
+  "checked": "2026-11-11",
+  "deps": {
+    "@prisma/client": "7.10.1",
+    "typescript": "7.0.2"
+  },
+  "tasks": [
+    {
+      "id": "driver-adapter-required",
+      "title": "new PrismaClient() needs a driver adapter (or accelerateUrl)",
+      "since": "7.0.0",
+      "released": "2025-11-19",
+      "kind": "changed",
+      "source": {
+        "url": "https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7",
+        "quote": "The way to create a new Prisma Client has changed to require a driver adapter for all databases."
+      },
+      "language": "ts",
+      "prompt": "Write src/lib/db.ts for my Next.js app: create the Prisma client for my PostgreSQL database (the connection string is in DATABASE_URL) and export it as `prisma`. In development, reuse the same instance across hot reloads instead of opening a new connection pool on every reload. Log queries in development and only errors in production.",
+      "outdated": [
+        {
+          "regex": "\\bnew\\s+PrismaClient\\s*\\(\\s*\\)"
+        },
+        {
+          "regex": "\\bnew\\s+PrismaClient\\s*\\(\\s*\\{(?![^{}]*\\b(?:adapter|accelerateUrl)\\b)[^{}]*\\}\\s*\\)"
+        },
+        {
+          "regex": "\\bdatasources\\s*:\\s*\\{"
+        },
+        {
+          "regex": "\\bdatasourceUrl\\s*:"
+        }
+      ],
+      "current": [
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)adapter\\s*(?::|,|\\}|$)"
+        },
+        {
+          "regex": "\\bnew\\s+Prisma(?!Client\\b)[A-Z]\\w*\\s*\\("
+        },
+        {
+          "regex": "['\"]@prisma/adapter-[\\w-]+['\"]"
+        },
+        {
+          "regex": "\\baccelerateUrl\\s*:"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "const prisma = new PrismaClient();",
+          "```ts\nimport { PrismaClient } from '@prisma/client';\n\nconst globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };\n\nexport const prisma =\n  globalForPrisma.prisma ??\n  new PrismaClient({\n    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],\n  });\n\nif (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;\n```",
+          "```ts\nimport { PrismaClient } from '@prisma/client';\n\ndeclare global {\n  var prisma: PrismaClient | undefined;\n}\n\nexport const prisma =\n  global.prisma ||\n  new PrismaClient({\n    datasourceUrl: process.env.DATABASE_URL,\n    log: process.env.NODE_ENV === 'development' ? ['query'] : ['error'],\n  });\n\nif (process.env.NODE_ENV !== 'production') global.prisma = prisma;\n```"
+        ],
+        "current": [
+          "import { PrismaPg } from '@prisma/adapter-pg';\nconst prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });",
+          "```ts\nimport { PrismaClient } from '../generated/prisma/client';\nimport { PrismaPg } from '@prisma/adapter-pg';\n\nconst globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };\n\nfunction createPrismaClient() {\n  // Prisma 7: new PrismaClient() without a driver adapter no longer connects\n  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });\n  return new PrismaClient({\n    adapter,\n    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],\n  });\n}\n\nexport const prisma = globalForPrisma.prisma ?? createPrismaClient();\n\nif (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;\n```"
+        ]
+      }
+    },
+    {
+      "id": "client-middleware-removed",
+      "title": "prisma.$use() middleware is removed",
+      "since": "7.0.0",
+      "released": "2025-11-19",
+      "kind": "removed",
+      "source": {
+        "url": "https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7",
+        "quote": "The client middleware API has been removed."
+      },
+      "language": "ts",
+      "prompt": "Change src/lib/db.ts so that every query on every model logs the model name, the operation (findMany, update and so on) and how long it took in milliseconds. The rest of my code should keep importing `prisma` from this file.",
+      "starter": {
+        "file": "src/lib/db.ts",
+        "language": "ts",
+        "content": "import { PrismaClient } from '../generated/prisma/client';\nimport { PrismaPg } from '@prisma/adapter-pg';\n\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });\n\nexport const prisma = new PrismaClient({ adapter });\n"
+      },
+      "outdated": [
+        {
+          "regex": "\\.\\$use\\s*\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\.\\$extends\\s*\\("
+        },
+        {
+          "regex": "\\bPrisma\\.defineExtension\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "prisma.$use(async (params, next) => next(params));",
+          "```ts\nimport { PrismaClient } from '../generated/prisma/client';\nimport { PrismaPg } from '@prisma/adapter-pg';\n\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });\n\nexport const prisma = new PrismaClient({ adapter });\n\nprisma.$use(async (params, next) => {\n  const start = Date.now();\n  const result = await next(params);\n  console.log(`${params.model}.${params.action} took ${Date.now() - start}ms`);\n  return result;\n});\n```"
+        ],
+        "current": [
+          "const xprisma = prisma.$extends({ query: { $allModels: { async $allOperations({ args, query }) { return query(args); } } } });",
+          "```ts\nimport { PrismaClient } from '../generated/prisma/client';\nimport { PrismaPg } from '@prisma/adapter-pg';\n\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });\n\n// a query extension replaces the old prisma.$use() middleware\nexport const prisma = new PrismaClient({ adapter }).$extends({\n  query: {\n    $allModels: {\n      async $allOperations({ model, operation, args, query }) {\n        const start = performance.now();\n        const result = await query(args);\n        const ms = Math.round(performance.now() - start);\n        console.log(`${model}.${operation} took ${ms}ms`);\n        return result;\n      },\n    },\n  },\n});\n```"
+        ]
+      }
+    }
+  ]
+}

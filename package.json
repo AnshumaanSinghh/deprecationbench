@@ -1,0 +1,26 @@
+{
+  "name": "deprecationbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Which AI coding model writes the most outdated code? 139 real breaking changes in 60 popular libraries, each checked against the official migration guide.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Anshumaan Singh",
+  "homepage": "https://anshumaansinghh.github.io/deprecationbench/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AnshumaanSinghh/deprecationbench.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/check-tasks.mjs",
+    "bench": "node scripts/run.mjs",
+    "estimate": "node scripts/run.mjs --dry-run",
+    "review": "node scripts/review.mjs",
+    "site": "node scripts/build-site.mjs",
+    "og-image": "node scripts/og-image.mjs"
+  }
+}

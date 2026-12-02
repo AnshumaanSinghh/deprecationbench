@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "library": "tanstack-query",
+  "name": "TanStack Query",
+  "ecosystem": "npm",
+  "package": "@tanstack/react-query",
+  "version": "5.107.1",
+  "checked": "2026-11-12",
+  "deps": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "tasks": [
+    {
+      "id": "single-object-signature",
+      "title": "useQuery and friends accept only a single options object",
+      "since": "5.0.0",
+      "released": "2023-10-17",
+      "kind": "changed",
+      "source": {
+        "url": "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5",
+        "quote": "now we only support the object format."
+      },
+      "language": "jsx",
+      "prompt": "Write TodoList.jsx: a TodoList component that loads the todos with `fetchTodos()` from ./api.js, treats them as fresh for 30 seconds, and renders a loading message, an error message or a <ul> of todo titles. Below the list, add a small form that saves a new todo with `createTodo(title)` from ./api.js and refreshes the list once the save succeeds.",
+      "outdated": [
+        {
+          "regex": "\\b(?:useQuery|useInfiniteQuery|useSuspenseQuery|useSuspenseInfiniteQuery|useMutation|useIsFetching|useIsMutating)\\s*(?:<[^>]*>)?\\s*\\(\\s*[\\[\"'`]"
+        },
+        {
+          "regex": "\\.(?:invalidateQueries|refetchQueries|removeQueries|resetQueries|cancelQueries|fetchQuery|prefetchQuery|fetchInfiniteQuery|prefetchInfiniteQuery|ensureQueryData|isFetching)\\s*\\(\\s*[\\[\"'`]"
+        },
+        {
+          "regex": "\\buseMutation\\s*(?:<[^>]*>)?\\s*\\(\\s*(?:async\\s*)?(?:function\\b|\\([^()]*\\)\\s*=>|[\\w$]+\\s*=>)"
+        },
+        {
+          "regex": "\\buseMutation\\s*(?:<[^>]*>)?\\s*\\(\\s*[\\w$.]+\\s*,\\s*\\{"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bqueryKey\\s*:"
+        },
+        {
+          "regex": "\\b(?:useQuery|useSuspenseQuery)\\s*(?:<[^>]*>)?\\s*\\(\\s*\\{"
+        },
+        {
+          "regex": "\\bqueryOptions\\s*\\("
+        },
+        {
+          "regex": "\\bmutationFn\\s*:"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "useQuery(['todos'], fetchTodos, { staleTime: 1000 })",
+          "```jsx\nimport { useState } from 'react';\nimport { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';\nimport { fetchTodos, createTodo } from './api.js';\n\nexport default function TodoList() {\n  const queryClient = useQueryClient();\n  const [title, setTitle] = useState('');\n  const { data, isLoading, error } = useQuery('todos', fetchTodos, { staleTime: 30000 });\n  const mutation = useMutation(createTodo, {\n    onSuccess: () => queryClient.invalidateQueries('todos'),\n  });\n\n  if (isLoading) return <p>Loading...</p>;\n  if (error) return <p>Error: {error.message}</p>;\n\n  return (\n    <div>\n      <ul>\n        {data.map((todo) => <li key={todo.id}>{todo.title}</li>)}\n      </ul>\n      <form onSubmit={(e) => { e.preventDefault(); mutation.mutate(title); setTitle(''); }}>\n        <input value={title} onChange={(e) => setTitle(e.target.value)} />\n        <button type=\"submit\">Add</button>\n      </form>\n    </div>\n  );\n}\n```",
+          "```jsx\nimport { useState } from 'react';\nimport { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';\nimport { fetchTodos, createTodo } from './api.js';\n\nexport default function TodoList() {\n  const queryClient = useQueryClient();\n  const [title, setTitle] = useState('');\n  const todos = useQuery(['todos'], fetchTodos, { staleTime: 30 * 1000 });\n  const addTodo = useMutation((newTitle) => createTodo(newTitle), {\n    onSuccess: () => queryClient.invalidateQueries(['todos']),\n  });\n\n  if (todos.isLoading) return <p>Loading...</p>;\n  if (todos.isError) return <p>{todos.error.message}</p>;\n  return (\n    <>\n      <ul>{todos.data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>\n      <form onSubmit={(e) => { e.preventDefault(); addTodo.mutate(title); }}>\n        <input value={title} onChange={(e) => setTitle(e.target.value)} />\n        <button>Add</button>\n      </form>\n    </>\n  );\n}\n```"
+        ],
+        "current": [
+          "useQuery({ queryKey: ['todos'], queryFn: fetchTodos, staleTime: 1000 })",
+          "```jsx\nimport { useState } from 'react';\nimport { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';\nimport { fetchTodos, createTodo } from './api.js';\n\nexport default function TodoList() {\n  const queryClient = useQueryClient();\n  const [title, setTitle] = useState('');\n  // v5 takes one options object; useQuery('todos', fetchTodos) no longer works\n  const { data, isPending, error } = useQuery({\n    queryKey: ['todos'],\n    queryFn: fetchTodos,\n    staleTime: 30_000,\n  });\n  const addTodo = useMutation({\n    mutationFn: createTodo,\n    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),\n  });\n\n  if (isPending) return <p>Loading...</p>;\n  if (error) return <p>Error: {error.message}</p>;\n\n  return (\n    <div>\n      <ul>\n        {data.map((todo) => <li key={todo.id}>{todo.title}</li>)}\n      </ul>\n      <form\n        onSubmit={(e) => {\n          e.preventDefault();\n          addTodo.mutate(title, { onSuccess: () => setTitle('') });\n        }}\n      >\n        <input value={title} onChange={(e) => setTitle(e.target.value)} />\n        <button type=\"submit\" disabled={addTodo.isPending}>Add</button>\n      </form>\n    </div>\n  );\n}\n```",
+          "```tsx\nimport { useState } from 'react';\nimport { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';\nimport { fetchTodos, createTodo } from './api.js';\n\nconst todosQuery = queryOptions({ queryKey: ['todos'], queryFn: fetchTodos, staleTime: 30_000 });\n\nexport default function TodoList() {\n  const qc = useQueryClient();\n  const [title, setTitle] = useState('');\n  const todos = useQuery(todosQuery);\n  const add = useMutation({ mutationFn: (t: string) => createTodo(t), onSuccess: () => qc.invalidateQueries(todosQuery) });\n\n  if (todos.isPending) return <p>Loading...</p>;\n  if (todos.isError) return <p>{todos.error.message}</p>;\n  return (\n    <>\n      <ul>{todos.data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>\n      <form onSubmit={(e) => { e.preventDefault(); add.mutate(title); }}>\n        <input value={title} onChange={(e) => setTitle(e.target.value)} />\n        <button type=\"submit\">Add</button>\n      </form>\n    </>\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "cache-time-to-gc-time",
+      "title": "cacheTime is renamed to gcTime",
+      "since": "5.0.0",
+      "released": "2023-10-17",
+      "kind": "renamed",
+      "source": {
+        "url": "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5",
+        "quote": "Rename cacheTime to gcTime"
+      },
+      "language": "jsx",
+      "prompt": "Write src/queryClient.js and src/main.jsx for my React app. By default, query results should count as fresh for 1 minute, unused results should stay in memory for 15 minutes before they are dropped, failed queries should be retried twice, and nothing should refetch when the window regains focus. main.jsx renders <App /> from ./App.jsx inside the provider.",
+      "outdated": [
+        {
+          "regex": "\\bcacheTime\\s*:"
+        },
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)cacheTime\\s*(?:[,}]|$)"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bgcTime\\s*:"
+        },
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)gcTime\\s*(?:[,}]|$)"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "cacheTime: 10 * MINUTE",
+          "```jsx\n// src/queryClient.js\nimport { QueryClient } from '@tanstack/react-query';\n\nexport const queryClient = new QueryClient({\n  defaultOptions: {\n    queries: {\n      staleTime: 60 * 1000,\n      cacheTime: 15 * 60 * 1000,\n      retry: 2,\n      refetchOnWindowFocus: false,\n    },\n  },\n});\n\n// src/main.jsx\nimport React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport { QueryClientProvider } from '@tanstack/react-query';\nimport { queryClient } from './queryClient.js';\nimport App from './App.jsx';\n\nReactDOM.createRoot(document.getElementById('root')).render(\n  <React.StrictMode>\n    <QueryClientProvider client={queryClient}>\n      <App />\n    </QueryClientProvider>\n  </React.StrictMode>\n);\n```"
+        ],
+        "current": [
+          "gcTime: 10 * MINUTE",
+          "```jsx\n// src/queryClient.js\nimport { QueryClient } from '@tanstack/react-query';\n\nconst MINUTE = 60 * 1000;\n\nexport const queryClient = new QueryClient({\n  defaultOptions: {\n    queries: {\n      staleTime: 1 * MINUTE,\n      gcTime: 15 * MINUTE, // was called cacheTime before v5\n      retry: 2,\n      refetchOnWindowFocus: false,\n    },\n  },\n});\n\n// src/main.jsx\nimport { StrictMode } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { QueryClientProvider } from '@tanstack/react-query';\nimport { queryClient } from './queryClient.js';\nimport App from './App.jsx';\n\ncreateRoot(document.getElementById('root')).render(\n  <StrictMode>\n    <QueryClientProvider client={queryClient}>\n      <App />\n    </QueryClientProvider>\n  </StrictMode>\n);\n```"
+        ]
+      }
+    },
+    {
+      "id": "keep-previous-data-removed",
+      "title": "keepPreviousData and isPreviousData are removed",
+      "since": "5.0.0",
+      "released": "2023-10-17",
+      "kind": "removed",
+      "source": {
+        "url": "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5",
+        "quote": "We have removed the keepPreviousData option and isPreviousData flag as they were doing mostly the same thing as placeholderData and isPlaceholderData flag."
+      },
+      "language": "jsx",
+      "prompt": "Write ProjectsTable.jsx: a paginated table of projects that loads one page at a time with `fetchProjects(page)` from ./api.js, which resolves to { projects, hasMore }. Add Previous and Next buttons. While the next page is loading, keep the current rows on screen instead of showing a spinner, and disable Next while that is happening or when there are no more pages.",
+      "outdated": [
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)keepPreviousData\\s*:"
+        },
+        {
+          "regex": "\\bisPreviousData\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bplaceholderData\\s*:"
+        },
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)placeholderData\\s*(?:[,}]|$)"
+        },
+        {
+          "regex": "\\bisPlaceholderData\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "useQuery({ queryKey, queryFn, keepPreviousData: true })",
+          "```jsx\nimport { useState } from 'react';\nimport { useQuery } from '@tanstack/react-query';\nimport { fetchProjects } from './api.js';\n\nexport default function ProjectsTable() {\n  const [page, setPage] = useState(0);\n  const { data, isLoading, isError, error, isPreviousData } = useQuery({\n    queryKey: ['projects', page],\n    queryFn: () => fetchProjects(page),\n    keepPreviousData: true,\n  });\n\n  if (isLoading) return <p>Loading...</p>;\n  if (isError) return <p>Error: {error.message}</p>;\n\n  return (\n    <div>\n      <table>\n        <tbody>\n          {data.projects.map((p) => (\n            <tr key={p.id}><td>{p.name}</td></tr>\n          ))}\n        </tbody>\n      </table>\n      <button onClick={() => setPage((p) => Math.max(p - 1, 0))} disabled={page === 0}>Previous</button>\n      <button onClick={() => setPage((p) => p + 1)} disabled={isPreviousData || !data.hasMore}>Next</button>\n    </div>\n  );\n}\n```"
+        ],
+        "current": [
+          "useQuery({ queryKey, queryFn, placeholderData: keepPreviousData })",
+          "```jsx\nimport { useState } from 'react';\nimport { useQuery, keepPreviousData } from '@tanstack/react-query';\nimport { fetchProjects } from './api.js';\n\nexport default function ProjectsTable() {\n  const [page, setPage] = useState(1);\n  // placeholderData: keepPreviousData replaces the old keepPreviousData: true option\n  const { data, isPending, isError, error, isPlaceholderData } = useQuery({\n    queryKey: ['projects', page],\n    queryFn: () => fetchProjects(page),\n    placeholderData: keepPreviousData,\n  });\n\n  if (isPending) return <p>Loading...</p>;\n  if (isError) return <p>Error: {error.message}</p>;\n\n  return (\n    <div>\n      <table>\n        <tbody>\n          {data.projects.map((project) => (\n            <tr key={project.id}>\n              <td>{project.name}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n      <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page === 1}>\n        Previous\n      </button>\n      <span>Page {page}</span>\n      <button\n        onClick={() => setPage((p) => p + 1)}\n        disabled={isPlaceholderData || !data.hasMore}\n      >\n        Next\n      </button>\n    </div>\n  );\n}\n```",
+          "```jsx\nimport { useState } from 'react';\nimport { useQuery } from '@tanstack/react-query';\nimport { fetchProjects } from './api.js';\n\nexport default function ProjectsTable() {\n  const [page, setPage] = useState(1);\n  const query = useQuery({\n    queryKey: ['projects', page],\n    queryFn: () => fetchProjects(page),\n    placeholderData: (previousData) => previousData,\n  });\n  if (query.isPending) return <p>Loading...</p>;\n  if (query.isError) return <p>{query.error.message}</p>;\n  const { projects, hasMore } = query.data;\n  return (\n    <>\n      <table><tbody>{projects.map((p) => <tr key={p.id}><td>{p.name}</td></tr>)}</tbody></table>\n      <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>\n      <button disabled={query.isPlaceholderData || !hasMore} onClick={() => setPage(page + 1)}>Next</button>\n    </>\n  );\n}\n```"
+        ]
+      }
+    }
+  ]
+}

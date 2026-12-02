@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "library": "zod",
+  "name": "Zod",
+  "ecosystem": "npm",
+  "package": "zod",
+  "version": "4.6.7",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "required-invalid-type-error-dropped",
+      "title": "invalid_type_error and required_error are removed",
+      "since": "4.0.0",
+      "released": "2025-07-09",
+      "kind": "removed",
+      "source": {
+        "url": "https://zod.dev/v4/changelog",
+        "quote": "The invalid_type_error / required_error params have been dropped."
+      },
+      "language": "ts",
+      "prompt": "Write schemas.ts with a zod schema for a sign-up form: name (a string; the message is \"Name is required\" when it is missing and \"Name must be text\" when it is not a string) and age (a number; \"Age is required\" when missing, \"Age must be a number\" when it is the wrong type, and at least 18). Export the schema and its inferred TypeScript type.",
+      "outdated": [
+        { "regex": "\\b(required_error|invalid_type_error)\\s*:" }
+      ],
+      "current": [
+        { "regex": "\\berror\\s*:" },
+        { "regex": "\\bz\\.(string|number|boolean|bigint|date)\\(\\s*['\"\\x60]" }
+      ],
+      "examples": {
+        "outdated": [
+          "z.string({ required_error: 'Required', invalid_type_error: 'Not a string' })",
+          "```ts\nimport { z } from 'zod';\n\nexport const SignUpSchema = z.object({\n  name: z.string({\n    required_error: 'Name is required',\n    invalid_type_error: 'Name must be text',\n  }),\n  age: z\n    .number({\n      required_error: 'Age is required',\n      invalid_type_error: 'Age must be a number',\n    })\n    .min(18, { message: 'You must be at least 18' }),\n});\n\nexport type SignUp = z.infer<typeof SignUpSchema>;\n```\n\nEach field gets its own messages for missing and wrongly typed values."
+        ],
+        "current": [
+          "z.string({ error: (iss) => (iss.input === undefined ? 'Required' : 'Not a string') })",
+          "```ts\nimport * as z from 'zod';\n\n// required_error / invalid_type_error are gone; one error function covers both cases.\nexport const SignUpSchema = z.object({\n  name: z.string({\n    error: (issue) => (issue.input === undefined ? 'Name is required' : 'Name must be text'),\n  }),\n  age: z\n    .number({\n      error: (issue) => (issue.input === undefined ? 'Age is required' : 'Age must be a number'),\n    })\n    .min(18, { error: 'You must be at least 18' }),\n});\n\nexport type SignUp = z.infer<typeof SignUpSchema>;\n```\n\nThe error function sees the input, so it can tell a missing value from a wrong type.",
+          "```ts\nimport { z } from 'zod';\n\nconst missing = (msg: string, other: string) => (iss: { input: unknown }) => (iss.input === undefined ? msg : other);\n\nexport const SignUpSchema = z.object({\n  name: z.string({ error: missing('Name is required', 'Name must be text') }),\n  age: z.number({ error: missing('Age is required', 'Age must be a number') }).min(18, 'You must be at least 18'),\n});\n\nexport type SignUp = z.infer<typeof SignUpSchema>;\n```"
+        ]
+      }
+    },
+    {
+      "id": "error-errors-form-errors-dropped",
+      "title": "ZodError .errors and .formErrors are removed",
+      "since": "4.0.0",
+      "released": "2025-07-09",
+      "kind": "removed",
+      "source": {
+        "url": "https://zod.dev/v4/changelog",
+        "quote": "This API was an alias for .issues in Zod v3 but has been removed."
+      },
+      "language": "js",
+      "prompt": "Write routes/users.js: an Express router with POST /users that validates req.body against UserSchema (a zod object exported from ../schemas.js) with safeParse. If validation fails, respond 400 with { errors: [{ field, message }] } listing every problem, where field is the dotted path such as \"address.zip\". On success, call createUser(data) from ../db.js and respond 201 with the result.",
+      "extraDeps": { "express": "5.3.0" },
+      "outdated": [
+        { "regex": "\\b(error|err|e|zodError|zodErr)\\??\\.errors\\b" },
+        { "regex": "\\.formErrors\\b" }
+      ],
+      "current": [
+        { "regex": "\\.issues\\b" },
+        { "regex": "\\bz\\.(flattenError|treeifyError|prettifyError)\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "result.error.errors",
+          "```js\nimport { Router } from 'express';\nimport { UserSchema } from '../schemas.js';\nimport { createUser } from '../db.js';\n\nconst router = Router();\n\nrouter.post('/users', async (req, res) => {\n  const result = UserSchema.safeParse(req.body);\n  if (!result.success) {\n    return res.status(400).json({\n      errors: result.error.errors.map((e) => ({ field: e.path.join('.'), message: e.message })),\n    });\n  }\n  const user = await createUser(result.data);\n  res.status(201).json(user);\n});\n\nexport default router;\n```\n\nEvery validation problem is returned with its dotted field path."
+        ],
+        "current": [
+          "result.error.issues",
+          "```js\nimport { Router } from 'express';\nimport { UserSchema } from '../schemas.js';\nimport { createUser } from '../db.js';\n\nconst router = Router();\n\nrouter.post('/users', async (req, res) => {\n  const result = UserSchema.safeParse(req.body);\n  if (!result.success) {\n    // ZodError has no .errors alias any more; the list is .issues.\n    const errors = result.error.issues.map((issue) => ({\n      field: issue.path.join('.'),\n      message: issue.message,\n    }));\n    return res.status(400).json({ errors });\n  }\n  const user = await createUser(result.data);\n  return res.status(201).json(user);\n});\n\nexport default router;\n```\n\nerror.issues holds one entry per problem, each with a path array and a message."
+        ]
+      }
+    },
+    {
+      "id": "string-format-methods-to-top-level",
+      "title": "String formats move to the top level: z.email(), z.uuid(), z.url()...",
+      "since": "4.0.0",
+      "released": "2025-07-09",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://zod.dev/v4/changelog",
+        "quote": "The method forms (z.string().email()) still exist and work as before, but are now deprecated."
+      },
+      "language": "ts",
+      "prompt": "Write contact.ts with a zod schema ContactSchema for objects like { id, email, website, createdAt }: id must be a UUID, email a valid email address, website an optional URL, and createdAt an ISO 8601 date-time string. Export the schema and the inferred Contact type.",
+      "outdated": [
+        { "regex": "\\)\\s*\\.(email|url|uuid|guid|datetime|cuid2?|ulid|nanoid|emoji|base64|base64url|ipv4|ipv6|jwt|e164|ip|cidr)\\s*\\(" },
+        { "regex": "\\bz\\.string\\(\\s*\\)\\s*\\.(date|time|duration)\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "\\bz\\.(email|url|httpUrl|uuid|uuidv4|uuidv6|uuidv7|guid|cuid2?|ulid|nanoid|ipv4|ipv6|base64|e164|jwt|emoji|hostname)\\s*\\(" },
+        { "regex": "\\bz\\.iso\\.(datetime|date|time|duration)\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "z.string().email()",
+          "```ts\nimport { z } from 'zod';\n\nexport const ContactSchema = z.object({\n  id: z.string().uuid(),\n  email: z.string().email(),\n  website: z.string().url().optional(),\n  createdAt: z.string().datetime(),\n});\n\nexport type Contact = z.infer<typeof ContactSchema>;\n```\n\nEach string field uses a built-in format check.",
+          "```ts\nimport { z } from 'zod';\n\nexport const ContactSchema = z.object({\n  id: z\n    .string()\n    .uuid({ message: 'Invalid id' }),\n  email: z.email(),\n  website: z.url().optional(),\n  createdAt: z.iso.datetime(),\n});\n\nexport type Contact = z.infer<typeof ContactSchema>;\n```"
+        ],
+        "current": [
+          "z.email()",
+          "```ts\nimport * as z from 'zod';\n\n// Formats are top-level schemas now (z.string().email() and friends are deprecated).\nexport const ContactSchema = z.object({\n  id: z.uuid(),\n  email: z.email(),\n  website: z.url().optional(),\n  createdAt: z.iso.datetime(),\n});\n\nexport type Contact = z.infer<typeof ContactSchema>;\n```\n\nz.uuid(), z.email(), z.url() and z.iso.datetime() are the string format schemas."
+        ]
+      }
+    }
+  ]
+}

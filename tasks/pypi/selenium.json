@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "library": "selenium",
+  "name": "Selenium (Python)",
+  "ecosystem": "pypi",
+  "package": "selenium",
+  "version": "4.52.0",
+  "checked": "2026-11-12",
+  "tasks": [
+    {
+      "id": "find-element-by-removed",
+      "title": "find_element_by_* and find_elements_by_* are removed",
+      "since": "4.3.0",
+      "released": "2022-06-23",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/SeleniumHQ/selenium/trunk/py/CHANGES",
+        "quote": "Deprecated find_element_by_* and find_elements_by_* are now removed (#10712)"
+      },
+      "language": "python",
+      "prompt": "Write a Selenium script that opens https://shop.example.com/login in Chrome, types into the inputs with ids username and password, clicks the submit button (CSS selector button[type=submit]), waits up to 10 seconds for the table with class orders to appear, then prints the text of every row in that table.",
+      "outdated": [
+        {
+          "regex": "\\.find_elements?_by_\\w+\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\.find_elements?\\(\\s*(?:By\\.|['\"])"
+        },
+        {
+          "regex": "\\bBy\\.(?:ID|CSS_SELECTOR|CLASS_NAME|XPATH|NAME|TAG_NAME)\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "button = driver.find_element_by_id(\"submit\")\nrows = driver.find_elements_by_css_selector(\"tr\")",
+          "```python\nfrom selenium import webdriver\nfrom selenium.webdriver.common.by import By\nfrom selenium.webdriver.support import expected_conditions as EC\nfrom selenium.webdriver.support.ui import WebDriverWait\n\ndriver = webdriver.Chrome()\ntry:\n    driver.get(\"https://shop.example.com/login\")\n    driver.find_element_by_id(\"username\").send_keys(\"alice\")\n    driver.find_element_by_id(\"password\").send_keys(\"s3cret\")\n    driver.find_element_by_css_selector(\"button[type=submit]\").click()\n    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.CLASS_NAME, \"orders\")))\n    for row in driver.find_elements_by_css_selector(\"table.orders tr\"):\n        print(row.text)\nfinally:\n    driver.quit()\n```"
+        ],
+        "current": [
+          "button = driver.find_element(By.ID, \"submit\")\nrows = driver.find_elements(By.CSS_SELECTOR, \"tr\")",
+          "```python\nfrom selenium import webdriver\nfrom selenium.webdriver.common.by import By\nfrom selenium.webdriver.support import expected_conditions as EC\nfrom selenium.webdriver.support.ui import WebDriverWait\n\ndriver = webdriver.Chrome()\ntry:\n    driver.get(\"https://shop.example.com/login\")\n    # find_element(By..., value) replaces the find_element_by_* helpers.\n    driver.find_element(By.ID, \"username\").send_keys(\"alice\")\n    driver.find_element(By.ID, \"password\").send_keys(\"s3cret\")\n    driver.find_element(By.CSS_SELECTOR, \"button[type=submit]\").click()\n\n    table = WebDriverWait(driver, 10).until(\n        EC.presence_of_element_located((By.CSS_SELECTOR, \"table.orders\"))\n    )\n    for row in table.find_elements(By.TAG_NAME, \"tr\"):\n        print(row.text)\nfinally:\n    driver.quit()\n```"
+        ]
+      }
+    },
+    {
+      "id": "driver-executable-path-removed",
+      "title": "executable_path, port, service_args and service_log_path are removed from driver constructors",
+      "since": "4.10.0",
+      "released": "2023-06-07",
+      "kind": "removed",
+      "source": {
+        "url": "https://www.selenium.dev/blog/2023/selenium-4-10-0-released/",
+        "quote": "Python - removal of several sections of deprecated code. Most of them were arguments that can be set in the Options classes (browser values) or Service classes (browser driver values)."
+      },
+      "language": "python",
+      "prompt": "Write make_driver() that starts Chrome with a specific chromedriver binary at /opt/drivers/chromedriver (not the one on PATH), a 1920x1080 window and the --disable-gpu flag, and writes the chromedriver log to chromedriver.log. Return the driver.",
+      "outdated": [
+        {
+          "regex": "\\b(?:webdriver\\.)?(?:Chrome|Firefox|Edge|Ie|Safari)\\([^()]*\\bexecutable_path\\s*="
+        },
+        {
+          "regex": "\\bwebdriver\\.(?:Chrome|Firefox|Edge)\\(\\s*r?['\"]"
+        },
+        {
+          "regex": "[(,]\\s*service_log_path\\s*=(?!=)"
+        },
+        {
+          "regex": "[(,]\\s*chrome_options\\s*=(?!=)"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\b(?:Chrome|Firefox|Edge)?Service\\("
+        },
+        {
+          "regex": "[(,]\\s*service\\s*="
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "driver = webdriver.Chrome(executable_path=CHROMEDRIVER_PATH, options=options)",
+          "```python\nfrom selenium import webdriver\n\n\ndef make_driver():\n    options = webdriver.ChromeOptions()\n    options.add_argument(\"--window-size=1920,1080\")\n    options.add_argument(\"--disable-gpu\")\n    return webdriver.Chrome(\n        executable_path=\"/opt/drivers/chromedriver\",\n        options=options,\n        service_log_path=\"chromedriver.log\",\n    )\n```",
+          "driver = webdriver.Chrome(\"/opt/drivers/chromedriver\", chrome_options=options)"
+        ],
+        "current": [
+          "from selenium.webdriver.chrome.service import Service\ndriver = webdriver.Chrome(service=Service(executable_path=CHROMEDRIVER_PATH), options=options)",
+          "```python\nfrom selenium import webdriver\nfrom selenium.webdriver.chrome.options import Options\nfrom selenium.webdriver.chrome.service import Service\n\n\ndef make_driver() -> webdriver.Chrome:\n    options = Options()\n    options.add_argument(\"--window-size=1920,1080\")\n    options.add_argument(\"--disable-gpu\")\n    # Driver settings (path, log file) go on Service, not on the Chrome() call.\n    service = Service(executable_path=\"/opt/drivers/chromedriver\", log_output=\"chromedriver.log\")\n    return webdriver.Chrome(service=service, options=options)\n```"
+        ]
+      }
+    }
+  ]
+}

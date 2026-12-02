@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "library": "vite",
+  "name": "Vite",
+  "ecosystem": "npm",
+  "package": "vite",
+  "version": "8.3.8",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "glob-eager-removed",
+      "title": "import.meta.globEager is removed",
+      "since": "5.0.0",
+      "released": "2023-11-16",
+      "kind": "removed",
+      "source": {
+        "url": "https://v5.vite.dev/guide/migration",
+        "quote": "import.meta.globEager: Use import.meta.glob('*', { eager: true }) instead"
+      },
+      "language": "js",
+      "prompt": "Write src/i18n.js that pulls every translation file in src/locales/ (en.json, de.json, fr.json, and any added later) into the bundle at build time, with no lazy loading, and exports a messages object keyed by locale code, so messages.de holds the contents of de.json.",
+      "outdated": [
+        { "regex": "\\bimport\\.meta\\.globEager\\s*(<[^>]*>)?\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "\\bimport\\.meta\\.glob\\s*(<[^>]*>)?\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "const modules = import.meta.globEager('./dir/*.js')",
+          "```js\nconst files = import.meta.globEager('./locales/*.json');\n\nexport const messages = Object.fromEntries(\n  Object.entries(files).map(([path, mod]) => [path.match(/([\\w-]+)\\.json$/)[1], mod.default]),\n);\n```\n\nVite inlines every matching JSON file at build time."
+        ],
+        "current": [
+          "const modules = import.meta.glob('./dir/*.js', { eager: true })",
+          "```js\n// eager: true imports every file up front (globEager no longer exists).\nconst files = import.meta.glob('./locales/*.json', { eager: true, import: 'default' });\n\nexport const messages = Object.fromEntries(\n  Object.entries(files).map(([path, data]) => [path.split('/').pop().replace('.json', ''), data]),\n);\n```\n\nWith eager: true the JSON is bundled directly instead of being loaded on demand."
+        ]
+      }
+    },
+    {
+      "id": "rollup-options-renamed",
+      "title": "build.rollupOptions is renamed to build.rolldownOptions",
+      "since": "8.0.0",
+      "released": "2026-03-12",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://v8.vite.dev/guide/migration",
+        "quote": "build.rollupOptions: renamed to build.rolldownOptions"
+      },
+      "language": "js",
+      "prompt": "Write vite.config.js for a multi-page site: both the root index.html and admin/index.html must be built as separate entry pages in the production build.",
+      "outdated": [
+        { "regex": "\\brollupOptions\\s*:" }
+      ],
+      "current": [
+        { "regex": "\\brolldownOptions\\s*:" }
+      ],
+      "examples": {
+        "outdated": [
+          "build: { rollupOptions: { external: ['vue'] } }",
+          "```js\nimport { resolve } from 'node:path';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({\n  build: {\n    rollupOptions: {\n      input: {\n        main: resolve(import.meta.dirname, 'index.html'),\n        admin: resolve(import.meta.dirname, 'admin/index.html'),\n      },\n    },\n  },\n});\n```\n\nEach HTML file listed in input becomes its own entry page."
+        ],
+        "current": [
+          "build: { rolldownOptions: { external: ['vue'] } }",
+          "```js\nimport { resolve } from 'node:path';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({\n  build: {\n    // Vite 8 bundles with Rolldown, so the option is rolldownOptions (rollupOptions is the old name).\n    rolldownOptions: {\n      input: {\n        main: resolve(import.meta.dirname, 'index.html'),\n        admin: resolve(import.meta.dirname, 'admin/index.html'),\n      },\n    },\n  },\n});\n```\n\nBoth pages are emitted as separate entries in dist/."
+        ]
+      }
+    }
+  ]
+}

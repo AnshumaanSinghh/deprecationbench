@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "library": "mui",
+  "name": "Material UI",
+  "ecosystem": "npm",
+  "package": "@mui/material",
+  "version": "9.5.0",
+  "checked": "2026-11-12",
+  "deps": { "react": "19.3.1", "react-dom": "19.3.1", "@emotion/react": "11.14.0", "@emotion/styled": "11.14.1" },
+  "tasks": [
+    {
+      "id": "make-styles-with-styles-moved-to-legacy",
+      "title": "makeStyles and withStyles are no longer exported by Material UI",
+      "since": "5.0.0",
+      "released": "2021-09-16",
+      "kind": "removed",
+      "source": {
+        "url": "https://mui.com/material-ui/migration/v5-style-changes/",
+        "quote": "Since Material UI v5 doesn't use JSS, the JSS-based makeStyles utility is no longer exported by @mui/material/styles."
+      },
+      "language": "jsx",
+      "prompt": "Write a PricingCard component with Material UI: a Card with a coloured strip at the top in the theme's primary colour, the plan name, the price in large bold text, a list of features, and a full-width contained button. Keep the custom styles out of the JSX by defining them once at the top of the file, using the theme for colours and spacing.",
+      "outdated": [
+        { "regex": "\\b(?:makeStyles|withStyles|createStyles)\\s*\\((?<!tss-react[\\s\\S]*)" },
+        { "regex": "['\"]@mui/styles['\"]" },
+        { "regex": "['\"]@material-ui/" }
+      ],
+      "current": [
+        { "regex": "\\bstyled\\s*\\(" },
+        { "regex": "\\bsx\\s*=\\s*\\{" },
+        { "regex": "\\bstyled\\.[a-z]+\\s*[`(]" },
+        { "regex": "['\"]tss-react(?:/mui)?['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "const useStyles = makeStyles((theme) => ({ root: { padding: theme.spacing(2) } }));",
+          "```jsx\nimport { makeStyles } from '@mui/styles';\nimport { Card, CardContent, Typography, List, ListItem, Button } from '@mui/material';\n\nconst useStyles = makeStyles((theme) => ({\n  strip: { height: 8, backgroundColor: theme.palette.primary.main },\n  content: { padding: theme.spacing(3) },\n  price: { fontSize: '2.5rem', fontWeight: 700, margin: theme.spacing(1, 0) },\n}));\n\nexport default function PricingCard({ plan, price, features }) {\n  const classes = useStyles();\n  return (\n    <Card>\n      <div className={classes.strip} />\n      <CardContent className={classes.content}>\n        <Typography variant=\"h6\">{plan}</Typography>\n        <Typography className={classes.price}>{price}</Typography>\n        <List dense>\n          {features.map((f) => (\n            <ListItem key={f}>{f}</ListItem>\n          ))}\n        </List>\n        <Button variant=\"contained\" fullWidth>\n          Choose plan\n        </Button>\n      </CardContent>\n    </Card>\n  );\n}\n```",
+          "```jsx\nimport { withStyles } from '@material-ui/core/styles';\nimport Card from '@material-ui/core/Card';\nimport Button from '@material-ui/core/Button';\n\nconst styles = (theme) => ({\n  strip: { height: 6, background: theme.palette.primary.main },\n  body: { padding: theme.spacing(2) },\n});\n\nfunction PricingCard({ classes, plan, price, features }) {\n  return (\n    <Card>\n      <div className={classes.strip} />\n      <div className={classes.body}>\n        <h3>{plan}</h3>\n        <strong>{price}</strong>\n        <ul>{features.map((f) => <li key={f}>{f}</li>)}</ul>\n        <Button variant=\"contained\" color=\"primary\" fullWidth>Buy</Button>\n      </div>\n    </Card>\n  );\n}\n\nexport default withStyles(styles)(PricingCard);\n```"
+        ],
+        "current": [
+          "const Root = styled('div')(({ theme }) => ({ padding: theme.spacing(2) }));",
+          "```jsx\nimport { styled } from '@mui/material/styles';\nimport Card from '@mui/material/Card';\nimport CardContent from '@mui/material/CardContent';\nimport Typography from '@mui/material/Typography';\nimport List from '@mui/material/List';\nimport ListItem from '@mui/material/ListItem';\nimport Button from '@mui/material/Button';\n\n// makeStyles/withStyles (JSS) are not part of Material UI any more; styled() uses the theme directly.\nconst Strip = styled('div')(({ theme }) => ({\n  height: 8,\n  backgroundColor: theme.palette.primary.main,\n}));\n\nconst Price = styled(Typography)(({ theme }) => ({\n  fontSize: '2.5rem',\n  fontWeight: 700,\n  margin: theme.spacing(1, 0),\n}));\n\nexport default function PricingCard({ plan, price, features }) {\n  return (\n    <Card>\n      <Strip />\n      <CardContent>\n        <Typography variant=\"h6\">{plan}</Typography>\n        <Price>{price}</Price>\n        <List dense>\n          {features.map((f) => (\n            <ListItem key={f}>{f}</ListItem>\n          ))}\n        </List>\n        <Button variant=\"contained\" fullWidth>\n          Choose plan\n        </Button>\n      </CardContent>\n    </Card>\n  );\n}\n```",
+          "```jsx\nimport { Box, Card, CardContent, Typography, List, ListItem, Button } from '@mui/material';\n\nconst styles = {\n  strip: { height: 8, bgcolor: 'primary.main' },\n  content: { p: 3 },\n  price: { fontSize: '2.5rem', fontWeight: 700, my: 1 },\n};\n\nexport default function PricingCard({ plan, price, features }) {\n  return (\n    <Card>\n      <Box sx={styles.strip} />\n      <CardContent sx={styles.content}>\n        <Typography variant=\"h6\">{plan}</Typography>\n        <Typography sx={styles.price}>{price}</Typography>\n        <List dense>{features.map((f) => <ListItem key={f}>{f}</ListItem>)}</List>\n        <Button variant=\"contained\" fullWidth>Choose plan</Button>\n      </CardContent>\n    </Card>\n  );\n}\n```",
+          "```jsx\nimport { makeStyles } from 'tss-react/mui';\nimport { Card, CardContent, Typography, Button } from '@mui/material';\n\nconst useStyles = makeStyles()((theme) => ({\n  strip: { height: 8, backgroundColor: theme.palette.primary.main },\n  content: { padding: theme.spacing(3) },\n  price: { fontSize: '2.5rem', fontWeight: 700 },\n}));\n\nexport default function PricingCard({ plan, price, features }) {\n  const { classes } = useStyles();\n  return (\n    <Card>\n      <div className={classes.strip} />\n      <CardContent className={classes.content}>\n        <Typography variant=\"h6\">{plan}</Typography>\n        <Typography className={classes.price}>{price}</Typography>\n        <ul>{features.map((f) => <li key={f}>{f}</li>)}</ul>\n        <Button variant=\"contained\" fullWidth>Choose plan</Button>\n      </CardContent>\n    </Card>\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "grid-renamed-grid-legacy",
+      "title": "The old Grid is renamed GridLegacy; Grid takes size instead of item and xs/sm/md props",
+      "since": "7.0.0",
+      "released": "2025-03-26",
+      "kind": "renamed",
+      "source": {
+        "url": "https://mui.com/material-ui/migration/upgrade-to-v7/",
+        "quote": "The deprecated Grid component has been renamed to GridLegacy."
+      },
+      "language": "jsx",
+      "prompt": "Write a ProductGrid component that takes a products array ({ id, name, price, image }) and lays the products out with Material UI's Grid: one card per row on phones, two per row from the sm breakpoint and four per row from md, with spacing 2 between them. Each card shows the image, name and price.",
+      "outdated": [
+        { "regex": "<Grid(?:Legacy)?\\b[^>]*\\sitem(?=[\\s>/])" },
+        { "regex": "<Grid(?:Legacy)?\\b[^>]*\\s(?:xs|sm|md|lg|xl)=" },
+        { "regex": "\\bGridLegacy\\b" }
+      ],
+      "current": [
+        { "regex": "<Grid2?\\b[^>]*\\ssize=" }
+      ],
+      "examples": {
+        "outdated": [
+          "<Grid item xs={12} md={6}>",
+          "```jsx\nimport Grid from '@mui/material/Grid';\nimport Card from '@mui/material/Card';\nimport CardMedia from '@mui/material/CardMedia';\nimport CardContent from '@mui/material/CardContent';\nimport Typography from '@mui/material/Typography';\n\nexport default function ProductGrid({ products }) {\n  return (\n    <Grid container spacing={2}>\n      {products.map((product) => (\n        <Grid item xs={12} sm={6} md={3} key={product.id}>\n          <Card>\n            <CardMedia component=\"img\" height=\"160\" image={product.image} alt={product.name} />\n            <CardContent>\n              <Typography variant=\"subtitle1\">{product.name}</Typography>\n              <Typography color=\"text.secondary\">${product.price}</Typography>\n            </CardContent>\n          </Card>\n        </Grid>\n      ))}\n    </Grid>\n  );\n}\n```",
+          "```jsx\nimport { Grid, Card, CardContent, Typography } from '@mui/material';\n\nexport function ProductGrid({ products }) {\n  return (\n    <Grid container spacing={2}>\n      {products.map((p) => (\n        <Grid key={p.id} xs={12} sm={6} md={3}>\n          <Card>\n            <img src={p.image} alt={p.name} style={{ width: '100%' }} />\n            <CardContent>\n              <Typography>{p.name}</Typography>\n              <Typography>{p.price}</Typography>\n            </CardContent>\n          </Card>\n        </Grid>\n      ))}\n    </Grid>\n  );\n}\n```"
+        ],
+        "current": [
+          "<Grid size={{ xs: 12, md: 6 }}>",
+          "```jsx\nimport Grid from '@mui/material/Grid';\nimport Card from '@mui/material/Card';\nimport CardMedia from '@mui/material/CardMedia';\nimport CardContent from '@mui/material/CardContent';\nimport Typography from '@mui/material/Typography';\n\nexport default function ProductGrid({ products }) {\n  return (\n    <Grid container spacing={2}>\n      {products.map((product) => (\n        // Grid items take a size prop now (no item / xs / sm / md props).\n        <Grid key={product.id} size={{ xs: 12, sm: 6, md: 3 }}>\n          <Card>\n            <CardMedia component=\"img\" height=\"160\" image={product.image} alt={product.name} />\n            <CardContent>\n              <Typography variant=\"subtitle1\">{product.name}</Typography>\n              <Typography color=\"text.secondary\">${product.price}</Typography>\n            </CardContent>\n          </Card>\n        </Grid>\n      ))}\n    </Grid>\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "text-field-input-props-removed",
+      "title": "TextField InputProps, inputProps, InputLabelProps, SelectProps and FormHelperTextProps are removed (use slotProps)",
+      "since": "9.0.0",
+      "released": "2026-04-07",
+      "kind": "removed",
+      "source": {
+        "url": "https://mui.com/material-ui/migration/upgrade-to-v9/",
+        "quote": "The following deprecated props have been removed from the TextField component"
+      },
+      "language": "jsx",
+      "prompt": "Write a PriceField component with Material UI: a TextField labelled \"Price\" with a \"$\" adornment at the start and \"USD\" at the end, a number input limited to min 0 and step 0.01, and the helper text \"Excluding tax\". It is controlled through value and onChange props.",
+      "outdated": [
+        { "regex": "\\b(?:InputProps|InputLabelProps|SelectProps|FormHelperTextProps)\\s*=\\s*\\{" },
+        { "regex": "<TextField\\b(?:[^<>]|=>)*\\sinputProps\\s*=" }
+      ],
+      "current": [
+        { "regex": "\\bslotProps\\s*=\\s*\\{" }
+      ],
+      "examples": {
+        "outdated": [
+          "<TextField InputProps={{ readOnly: true }} inputProps={{ maxLength: 10 }} />",
+          "```jsx\nimport TextField from '@mui/material/TextField';\nimport InputAdornment from '@mui/material/InputAdornment';\n\nexport default function PriceField({ value, onChange }) {\n  return (\n    <TextField\n      label=\"Price\"\n      type=\"number\"\n      value={value}\n      onChange={(e) => onChange(e.target.value)}\n      helperText=\"Excluding tax\"\n      InputProps={{\n        startAdornment: <InputAdornment position=\"start\">$</InputAdornment>,\n        endAdornment: <InputAdornment position=\"end\">USD</InputAdornment>,\n      }}\n      inputProps={{ min: 0, step: 0.01 }}\n    />\n  );\n}\n```",
+          "```jsx\nimport { TextField } from '@mui/material';\n\nexport function PriceField({ value, onChange }) {\n  return (\n    <TextField label=\"Price\" type=\"number\" value={value} onChange={(e) => onChange(Number(e.target.value))} inputProps={{ min: 0, step: 0.01 }} helperText=\"Excluding tax\" />\n  );\n}\n```"
+        ],
+        "current": [
+          "<TextField slotProps={{ input: { readOnly: true }, htmlInput: { maxLength: 10 } }} />",
+          "```jsx\nimport TextField from '@mui/material/TextField';\nimport InputAdornment from '@mui/material/InputAdornment';\n\nexport default function PriceField({ value, onChange }) {\n  return (\n    <TextField\n      label=\"Price\"\n      type=\"number\"\n      value={value}\n      onChange={(e) => onChange(e.target.value)}\n      helperText=\"Excluding tax\"\n      // InputProps / inputProps are gone in v9: the inner parts are configured through slotProps.\n      slotProps={{\n        input: {\n          startAdornment: <InputAdornment position=\"start\">$</InputAdornment>,\n          endAdornment: <InputAdornment position=\"end\">USD</InputAdornment>,\n        },\n        htmlInput: { min: 0, step: 0.01 },\n      }}\n    />\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "system-props-removed",
+      "title": "System props (mt, p, display, alignItems...) are removed from Box, Stack, Typography, Grid and Link",
+      "since": "9.0.0",
+      "released": "2026-04-07",
+      "kind": "removed",
+      "source": {
+        "url": "https://mui.com/material-ui/migration/upgrade-to-v9/",
+        "quote": "The deprecated system props have been removed from the following components"
+      },
+      "language": "jsx",
+      "prompt": "Write a ProfileHeader component with Material UI's Box, Stack, Avatar and Typography: the avatar on the left, and the name (h5) and job title (body2) stacked on the right, vertically centred. The header has a gap of 2 between the avatar and the text, padding 3, a top margin of 2 and a grey.100 background.",
+      "outdated": [
+        { "regex": "<(?:Box|Stack|Typography|Grid|Link)\\b(?:[^<>]|=>)*\\s(?:m|mt|mr|mb|ml|mx|my|p|pt|pr|pb|pl|px|py|gap|bgcolor|display|alignItems|justifyContent|flexDirection|flexWrap|flexGrow|width|height|textAlign|fontWeight|borderRadius)=" }
+      ],
+      "current": [
+        { "regex": "\\bsx\\s*=\\s*\\{" },
+        { "regex": "\\bstyled\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "<Stack mt={2} alignItems=\"center\" />",
+          "```jsx\nimport { Avatar, Box, Stack, Typography } from '@mui/material';\n\nexport default function ProfileHeader({ name, title, avatarUrl }) {\n  return (\n    <Box display=\"flex\" alignItems=\"center\" gap={2} p={3} mt={2} bgcolor=\"grey.100\" borderRadius={2}>\n      <Avatar src={avatarUrl} alt={name} sx={{ width: 64, height: 64 }} />\n      <Stack>\n        <Typography variant=\"h5\">{name}</Typography>\n        <Typography variant=\"body2\" color=\"text.secondary\">\n          {title}\n        </Typography>\n      </Stack>\n    </Box>\n  );\n}\n```",
+          "```jsx\nimport Avatar from '@mui/material/Avatar';\nimport Stack from '@mui/material/Stack';\nimport Typography from '@mui/material/Typography';\n\nexport function ProfileHeader({ name, title, avatarUrl }) {\n  return (\n    <Stack direction=\"row\" spacing={2} alignItems=\"center\" sx={{ p: 3, mt: 2, bgcolor: 'grey.100' }}>\n      <Avatar src={avatarUrl} />\n      <Stack>\n        <Typography variant=\"h5\" fontWeight={600}>{name}</Typography>\n        <Typography variant=\"body2\">{title}</Typography>\n      </Stack>\n    </Stack>\n  );\n}\n```"
+        ],
+        "current": [
+          "<Stack sx={{ mt: 2, alignItems: 'center' }} />",
+          "```jsx\nimport Avatar from '@mui/material/Avatar';\nimport Box from '@mui/material/Box';\nimport Stack from '@mui/material/Stack';\nimport Typography from '@mui/material/Typography';\n\nexport default function ProfileHeader({ name, title, avatarUrl }) {\n  return (\n    // v9 removed system props such as <Box mt={2} p={3}>; spacing and layout go in sx.\n    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 3, mt: 2, bgcolor: 'grey.100', borderRadius: 2 }}>\n      <Avatar src={avatarUrl} alt={name} sx={{ width: 64, height: 64 }} />\n      <Stack spacing={0.5}>\n        <Typography variant=\"h5\">{name}</Typography>\n        <Typography variant=\"body2\" color=\"text.secondary\">\n          {title}\n        </Typography>\n      </Stack>\n    </Box>\n  );\n}\n```",
+          "```jsx\nimport { Avatar, Stack, Typography } from '@mui/material';\n\nexport function ProfileHeader({ name, title, avatarUrl }) {\n  return (\n    <Stack direction=\"row\" spacing={2} sx={{ alignItems: 'center', p: 3, mt: 2, bgcolor: 'grey.100' }}>\n      <Avatar src={avatarUrl} alt={name} />\n      <Stack>\n        <Typography variant=\"h5\">{name}</Typography>\n        <Typography variant=\"body2\" sx={{ color: 'text.secondary' }}>{title}</Typography>\n      </Stack>\n    </Stack>\n  );\n}\n```"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "library": "openai-node",
+  "name": "OpenAI Node SDK",
+  "ecosystem": "npm",
+  "package": "openai",
+  "version": "7.55.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "configuration-openaiapi-removed",
+      "title": "Configuration and OpenAIApi are replaced by the OpenAI client",
+      "since": "4.0.0",
+      "released": "2023-08-16",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/openai/openai-node/v4.0.0/README.md",
+        "quote": "Previous versions of this SDK used a Configuration class."
+      },
+      "language": "js",
+      "prompt": "Write summarize.js exporting `async function summarize(text)` that asks the gpt-4o-mini model for a summary of text in at most three sentences and returns just the summary string. The API key is in the OPENAI_API_KEY environment variable.",
+      "outdated": [
+        { "regex": "\\bnew\\s+(Configuration|OpenAIApi)\\s*\\(" },
+        { "regex": "\\bimport\\s*\\{[^}]*\\b(Configuration|OpenAIApi)\\b" },
+        { "regex": "\\.(createChatCompletion|createCompletion|createEmbedding|createImage|createTranscription|createModeration)\\s*\\(" },
+        { "regex": "\\.data\\.choices\\b" }
+      ],
+      "current": [
+        { "regex": "\\bnew\\s+OpenAI\\s*\\(" },
+        { "regex": "\\.chat\\.completions\\.create\\s*\\(" },
+        { "regex": "\\.responses\\.create\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { Configuration, OpenAIApi } from 'openai';\nconst openai = new OpenAIApi(new Configuration({ apiKey: process.env.OPENAI_API_KEY }));",
+          "```js\nimport { Configuration, OpenAIApi } from 'openai';\n\nconst openai = new OpenAIApi(new Configuration({ apiKey: process.env.OPENAI_API_KEY }));\n\nexport async function summarize(text) {\n  const completion = await openai.createChatCompletion({\n    model: 'gpt-4o-mini',\n    messages: [\n      { role: 'system', content: 'Summarize the user text in at most three sentences.' },\n      { role: 'user', content: text },\n    ],\n  });\n  return completion.data.choices[0].message.content.trim();\n}\n```\n\nThe system message keeps the summary to three sentences."
+        ],
+        "current": [
+          "import OpenAI from 'openai';\nconst openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });",
+          "```js\nimport OpenAI from 'openai';\n\nconst client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });\n\nexport async function summarize(text) {\n  const completion = await client.chat.completions.create({\n    model: 'gpt-4o-mini',\n    messages: [\n      { role: 'system', content: 'Summarize the user text in at most three sentences.' },\n      { role: 'user', content: text },\n    ],\n  });\n  // The result is the parsed body: no .data wrapper as in the Configuration/OpenAIApi days.\n  return completion.choices[0].message.content.trim();\n}\n```\n\nThe client reads OPENAI_API_KEY by default, so passing it is optional.",
+          "```js\nimport OpenAI from 'openai';\n\nconst client = new OpenAI();\n\nexport async function summarize(text) {\n  const response = await client.responses.create({\n    model: 'gpt-4o-mini',\n    instructions: 'Summarize the input in at most three sentences.',\n    input: text,\n  });\n  return response.output_text.trim();\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "beta-chat-namespace-removed",
+      "title": "client.beta.chat.completions moves to client.chat.completions",
+      "since": "5.0.0",
+      "released": "2025-05-29",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/openai/openai-node/v5.0.0/MIGRATION.md",
+        "quote": "The beta.chat namespace has been removed. All chat completion methods that were previously in beta have been moved to the main chat.completions namespace"
+      },
+      "language": "ts",
+      "prompt": "Write extract.ts exporting `async function extractInvoice(text: string)` that sends invoice text to gpt-4o-2024-08-06 and gets back structured data matching a zod schema { vendor: string, total: number, currency: string, dueDate: string }. Use the SDK's built-in helper that parses the response into the schema, return the typed object, and throw if the model refuses.",
+      "extraDeps": { "zod": "4.6.7" },
+      "outdated": [
+        { "regex": "\\.beta\\.chat\\.completions\\.(parse|stream|runTools|runFunctions)\\s*\\(" },
+        { "regex": "['\"]openai/resources/beta/chat/completions['\"]" }
+      ],
+      "current": [
+        { "regex": "\\.chat\\.completions\\.(parse|create|stream)\\s*\\(" },
+        { "regex": "\\.responses\\.(parse|create)\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "const completion = await client.beta.chat.completions.parse({ model, messages, response_format });",
+          "```ts\nimport OpenAI from 'openai';\nimport { zodResponseFormat } from 'openai/helpers/zod';\nimport { z } from 'zod';\n\nconst client = new OpenAI();\n\nconst Invoice = z.object({\n  vendor: z.string(),\n  total: z.number(),\n  currency: z.string(),\n  dueDate: z.string(),\n});\n\nexport async function extractInvoice(text: string) {\n  const completion = await client.beta.chat.completions.parse({\n    model: 'gpt-4o-2024-08-06',\n    messages: [\n      { role: 'system', content: 'Extract the invoice fields.' },\n      { role: 'user', content: text },\n    ],\n    response_format: zodResponseFormat(Invoice, 'invoice'),\n  });\n  const message = completion.choices[0].message;\n  if (message.refusal) throw new Error(message.refusal);\n  return message.parsed!;\n}\n```\n\nparse() validates the reply against the zod schema and returns it typed."
+        ],
+        "current": [
+          "const completion = await client.chat.completions.parse({ model, messages, response_format });",
+          "```ts\nimport OpenAI from 'openai';\nimport { zodResponseFormat } from 'openai/helpers/zod';\nimport { z } from 'zod';\n\nconst client = new OpenAI();\n\nconst Invoice = z.object({\n  vendor: z.string(),\n  total: z.number(),\n  currency: z.string(),\n  dueDate: z.string(),\n});\n\nexport async function extractInvoice(text: string): Promise<z.infer<typeof Invoice>> {\n  // parse() is on chat.completions directly (the beta.chat namespace is gone).\n  const completion = await client.chat.completions.parse({\n    model: 'gpt-4o-2024-08-06',\n    messages: [\n      { role: 'system', content: 'Extract the invoice fields.' },\n      { role: 'user', content: text },\n    ],\n    response_format: zodResponseFormat(Invoice, 'invoice'),\n  });\n  const message = completion.choices[0].message;\n  if (message.refusal) throw new Error('Model refused: ' + message.refusal);\n  if (!message.parsed) throw new Error('No parsed output');\n  return message.parsed;\n}\n```\n\nmessage.parsed is already validated against the Invoice schema.",
+          "```ts\nimport OpenAI from 'openai';\nimport { zodTextFormat } from 'openai/helpers/zod';\nimport { z } from 'zod';\n\nconst client = new OpenAI();\nconst Invoice = z.object({ vendor: z.string(), total: z.number(), currency: z.string(), dueDate: z.string() });\n\nexport async function extractInvoice(text: string) {\n  const response = await client.responses.parse({\n    model: 'gpt-4o-2024-08-06',\n    input: [\n      { role: 'system', content: 'Extract the invoice fields.' },\n      { role: 'user', content: text },\n    ],\n    text: { format: zodTextFormat(Invoice, 'invoice') },\n  });\n  if (!response.output_parsed) throw new Error('The model refused or returned no invoice');\n  return response.output_parsed;\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "del-renamed-delete",
+      "title": ".del() methods are renamed to .delete()",
+      "since": "5.0.0",
+      "released": "2025-05-29",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/openai/openai-node/v5.0.0/MIGRATION.md",
+        "quote": "Previously some methods could not be named intuitively due to an internal naming conflict. This has been fixed and the affected methods are now correctly named."
+      },
+      "language": "js",
+      "prompt": "Write cleanup.js exporting `async function deleteOldFiles(days = 30)` that goes through every file uploaded to our OpenAI account, deletes the ones created more than `days` days ago, and returns how many it deleted.",
+      "outdated": [
+        { "regex": "\\b(files|models|vectorStores|assistants|threads|messages|responses|items|runs|batches)\\.del\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "\\b(files|models|vectorStores|assistants|threads|messages|responses|items|runs|batches)\\.delete\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "await client.files.del(fileId);",
+          "```js\nimport OpenAI from 'openai';\n\nconst client = new OpenAI();\n\nexport async function deleteOldFiles(days = 30) {\n  const cutoff = Math.floor(Date.now() / 1000) - days * 24 * 60 * 60;\n  let deleted = 0;\n  for await (const file of client.files.list()) {\n    if (file.created_at < cutoff) {\n      await client.files.del(file.id);\n      deleted++;\n    }\n  }\n  return deleted;\n}\n```\n\nfiles.list() auto-paginates, so every file is checked."
+        ],
+        "current": [
+          "await client.files.delete(fileId);",
+          "```js\nimport OpenAI from 'openai';\n\nconst client = new OpenAI();\n\nexport async function deleteOldFiles(days = 30) {\n  const cutoff = Math.floor(Date.now() / 1000) - days * 86400;\n  let deleted = 0;\n  // Iterating the page auto-paginates through every file.\n  for await (const file of client.files.list()) {\n    if (file.created_at < cutoff) {\n      await client.files.delete(file.id); // formerly files.del()\n      deleted += 1;\n    }\n  }\n  return deleted;\n}\n```\n\ncreated_at is in Unix seconds, so the cutoff is computed in seconds too."
+        ]
+      }
+    }
+  ]
+}

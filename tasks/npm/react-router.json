@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "library": "react-router",
+  "name": "React Router",
+  "ecosystem": "npm",
+  "package": "react-router",
+  "version": "8.5.1",
+  "checked": "2026-11-12",
+  "deps": { "react": "19.3.1", "react-dom": "19.3.1" },
+  "tasks": [
+    {
+      "id": "switch-to-routes",
+      "title": "<Switch> is replaced by <Routes>",
+      "since": "6.0.0",
+      "released": "2021-11-03",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/remix-run/react-router/v6/docs/upgrading/v5.md",
+        "quote": "In order to use v6, you'll need to convert all your <Switch> elements to <Routes>."
+      },
+      "language": "jsx",
+      "prompt": "Write App.jsx with the routing for my app: Home at /, About at /about, and a NotFound page for any other URL. The three page components are default exports in ./pages/Home.jsx, ./pages/About.jsx and ./pages/NotFound.jsx.",
+      "outdated": [
+        { "regex": "<Switch\\b" },
+        { "regex": "<Route\\b[^>]*\\scomponent=\\{" }
+      ],
+      "current": [
+        { "regex": "<Routes\\b" },
+        { "regex": "\\bcreateBrowserRouter\\s*\\(" },
+        { "regex": "\\buseRoutes\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "<Switch>\n  <Route exact path=\"/\" component={Home} />\n</Switch>",
+          "```jsx\nimport { BrowserRouter, Switch, Route } from 'react-router-dom';\nimport Home from './pages/Home';\nimport About from './pages/About';\nimport NotFound from './pages/NotFound';\n\nexport default function App() {\n  return (\n    <BrowserRouter>\n      <Switch>\n        <Route exact path=\"/\" component={Home} />\n        <Route path=\"/about\" component={About} />\n        <Route component={NotFound} />\n      </Switch>\n    </BrowserRouter>\n  );\n}\n```"
+        ],
+        "current": [
+          "<Routes>\n  <Route path=\"/\" element={<Home />} />\n</Routes>",
+          "```jsx\nimport { BrowserRouter, Routes, Route } from 'react-router';\nimport Home from './pages/Home.jsx';\nimport About from './pages/About.jsx';\nimport NotFound from './pages/NotFound.jsx';\n\n// <Switch> no longer exists: routes go inside <Routes>.\nexport default function App() {\n  return (\n    <BrowserRouter>\n      <Routes>\n        <Route path=\"/\" element={<Home />} />\n        <Route path=\"/about\" element={<About />} />\n        <Route path=\"*\" element={<NotFound />} />\n      </Routes>\n    </BrowserRouter>\n  );\n}\n```",
+          "```jsx\nimport { createBrowserRouter, RouterProvider } from 'react-router';\nimport Home from './pages/Home.jsx';\nimport About from './pages/About.jsx';\nimport NotFound from './pages/NotFound.jsx';\n\nconst router = createBrowserRouter([\n  { path: '/', element: <Home /> },\n  { path: '/about', element: <About /> },\n  { path: '*', element: <NotFound /> },\n]);\n\nexport default function App() {\n  return <RouterProvider router={router} />;\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "use-history-to-use-navigate",
+      "title": "useHistory is replaced by useNavigate",
+      "since": "6.0.0",
+      "released": "2021-11-03",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/remix-run/react-router/v6/docs/upgrading/v5.md",
+        "quote": "Most of the time this means changing useHistory to useNavigate and changing the history.push or history.replace callsite."
+      },
+      "language": "jsx",
+      "prompt": "Write a LoginForm component with email and password fields. On submit it calls `await login(email, password)` (imported from ./auth.js) and then sends the user to /dashboard.",
+      "outdated": [
+        { "regex": "\\buseHistory\\b" },
+        { "regex": "\\bwithRouter\\b" }
+      ],
+      "current": [
+        { "regex": "\\buseNavigate\\b" },
+        { "regex": "<Navigate\\b" },
+        { "regex": "\\bredirect\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "const history = useHistory();\nhistory.push('/home');",
+          "```jsx\nimport { useState } from 'react';\nimport { useHistory } from 'react-router-dom';\nimport { login } from './auth.js';\n\nexport default function LoginForm() {\n  const [email, setEmail] = useState('');\n  const [password, setPassword] = useState('');\n  const history = useHistory();\n\n  async function onSubmit(e) {\n    e.preventDefault();\n    await login(email, password);\n    history.push('/dashboard');\n  }\n\n  return (\n    <form onSubmit={onSubmit}>\n      <input value={email} onChange={(e) => setEmail(e.target.value)} />\n      <input type=\"password\" value={password} onChange={(e) => setPassword(e.target.value)} />\n      <button>Sign in</button>\n    </form>\n  );\n}\n```"
+        ],
+        "current": [
+          "const navigate = useNavigate();\nnavigate('/home');",
+          "```jsx\nimport { useState } from 'react';\nimport { useNavigate } from 'react-router';\nimport { login } from './auth.js';\n\nexport default function LoginForm() {\n  const [email, setEmail] = useState('');\n  const [password, setPassword] = useState('');\n  const navigate = useNavigate();\n\n  async function onSubmit(e) {\n    e.preventDefault();\n    await login(email, password);\n    navigate('/dashboard'); // not history.push, which came from useHistory\n  }\n\n  return (\n    <form onSubmit={onSubmit}>\n      <input type=\"email\" value={email} onChange={(e) => setEmail(e.target.value)} />\n      <input type=\"password\" value={password} onChange={(e) => setPassword(e.target.value)} />\n      <button type=\"submit\">Sign in</button>\n    </form>\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "react-router-dom-removed",
+      "title": "The react-router-dom package is removed",
+      "since": "8.0.0",
+      "released": "2026-06-17",
+      "kind": "removed",
+      "source": {
+        "url": "https://reactrouter.com/upgrading/v7",
+        "quote": "React Router v8 removes the react-router-dom re-export package."
+      },
+      "language": "jsx",
+      "prompt": "Write a NavBar component with links to /, /pricing and /blog. The link for the page you are on should get the CSS class \"active\".",
+      "outdated": [
+        { "regex": "\\bfrom\\s*['\"]react-router-dom['\"]" },
+        { "regex": "\\brequire\\(\\s*['\"]react-router-dom['\"]\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\bfrom\\s*['\"]react-router(/dom)?['\"]" },
+        { "regex": "\\brequire\\(\\s*['\"]react-router(/dom)?['\"]\\s*\\)" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { Link, RouterProvider } from \"react-router-dom\";",
+          "```jsx\nimport { NavLink } from 'react-router-dom';\n\nexport default function NavBar() {\n  const cls = ({ isActive }) => (isActive ? 'active' : undefined);\n  return (\n    <nav>\n      <NavLink to=\"/\" end className={cls}>Home</NavLink>\n      <NavLink to=\"/pricing\" className={cls}>Pricing</NavLink>\n      <NavLink to=\"/blog\" className={cls}>Blog</NavLink>\n    </nav>\n  );\n}\n```"
+        ],
+        "current": [
+          "import { Link } from \"react-router\";\nimport { RouterProvider } from \"react-router/dom\";",
+          "```jsx\nimport { NavLink } from 'react-router';\n\nexport default function NavBar() {\n  const cls = ({ isActive }) => (isActive ? 'active' : undefined);\n  return (\n    <nav>\n      <NavLink to=\"/\" end className={cls}>Home</NavLink>\n      <NavLink to=\"/pricing\" className={cls}>Pricing</NavLink>\n      <NavLink to=\"/blog\" className={cls}>Blog</NavLink>\n    </nav>\n  );\n}\n```"
+        ]
+      }
+    }
+  ]
+}

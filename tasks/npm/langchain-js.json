@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "library": "langchain-js",
+  "name": "LangChain.js",
+  "ecosystem": "npm",
+  "package": "langchain",
+  "version": "1.6.4",
+  "checked": "2026-11-11",
+  "deps": { "@langchain/core": "1.5.1", "@langchain/openai": "1.8.6" },
+  "tasks": [
+    {
+      "id": "integration-entrypoints-removed",
+      "title": "Integration entrypoints are removed from langchain (moved to @langchain/* packages)",
+      "since": "0.2.0",
+      "released": "2024-05-17",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/langchain-ai/langchainjs/2954498b052b3ebc30b8ff37a11db1953f4ae0f0/docs/core_docs/docs/versions/v0_2/index.mdx",
+        "quote": "If you try to import it from langchain, it will fail since the entrypoint has been removed."
+      },
+      "language": "js",
+      "prompt": "Write travel.js exporting `async function ask(question)` that sends the question to OpenAI's gpt-4o-mini chat model through LangChain, using a chat prompt template with the system message \"You are a helpful travel guide. Answer in at most 3 sentences.\", and returns the answer as a plain string.",
+      "outdated": [
+        { "regex": "['\"]langchain/(chat_models/(?!universal)|llms/|embeddings/|vectorstores/|document_loaders/|retrievers/|schema|prompts|output_parsers|callbacks|chains|agents|memory|text_splitter)" }
+      ],
+      "current": [
+        { "regex": "['\"]@langchain/(openai|core|anthropic|community|classic)(/[\\w/-]+)?['\"]" },
+        { "regex": "\\bfrom\\s*['\"]langchain['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { UpstashVectorStore } from \"langchain/vectorstores/upstash\";\nimport { Document } from \"langchain/schema/document\";",
+          "```js\nimport { ChatOpenAI } from \"langchain/chat_models/openai\";\nimport { ChatPromptTemplate } from \"langchain/prompts\";\nimport { StringOutputParser } from \"langchain/schema/output_parser\";\n\nconst model = new ChatOpenAI({ modelName: \"gpt-4o-mini\", temperature: 0.3 });\n\nconst prompt = ChatPromptTemplate.fromMessages([\n  [\"system\", \"You are a helpful travel guide. Answer in at most 3 sentences.\"],\n  [\"human\", \"{question}\"],\n]);\n\nconst chain = prompt.pipe(model).pipe(new StringOutputParser());\n\nexport async function ask(question) {\n  return chain.invoke({ question });\n}\n```\n\nThe output parser turns the chat message into a plain string."
+        ],
+        "current": [
+          "import { UpstashVectorStore } from \"@langchain/community/vectorstores/upstash\";\nimport { Document } from \"@langchain/core/documents\";",
+          "```js\nimport { ChatOpenAI } from \"@langchain/openai\";\nimport { ChatPromptTemplate } from \"@langchain/core/prompts\";\nimport { StringOutputParser } from \"@langchain/core/output_parsers\";\n\n// Integrations live in their own packages (not langchain/chat_models/openai).\nconst model = new ChatOpenAI({ model: \"gpt-4o-mini\", temperature: 0.3 });\n\nconst prompt = ChatPromptTemplate.fromMessages([\n  [\"system\", \"You are a helpful travel guide. Answer in at most 3 sentences.\"],\n  [\"human\", \"{question}\"],\n]);\n\nconst chain = prompt.pipe(model).pipe(new StringOutputParser());\n\nexport async function ask(question) {\n  return chain.invoke({ question });\n}\n```\n\nChatOpenAI comes from @langchain/openai and the prompt and parser from @langchain/core."
+        ]
+      }
+    },
+    {
+      "id": "create-react-agent-to-create-agent",
+      "title": "createReactAgent is replaced by createAgent from langchain",
+      "since": "1.0.0",
+      "released": "2025-10-17",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/langchain-ai/docs/2098e32fdebc7adba7469fd6280eeeea7c7fc9b0/src/oss/javascript/migrate/langchain-v1.mdx",
+        "quote": "The name of the function has changed from createReactAgent to createAgent"
+      },
+      "language": "js",
+      "prompt": "Write agent.js with a LangChain tool-calling agent on OpenAI's gpt-4o-mini that has two tools, getWeather({ city }) and convertCurrency({ amount, from, to }) (stub implementations that return fixed strings are fine), and the system prompt \"You are a concise travel assistant.\". Export `async function ask(question)` that runs the agent and returns the final answer text.",
+      "extraDeps": { "zod": "4.6.7" },
+      "outdated": [
+        { "regex": "\\bcreateReactAgent\\b" },
+        { "regex": "['\"]langchain/agents['\"]" },
+        { "regex": "\\b(initializeAgentExecutorWithOptions|initializeAgentExecutor|createOpenAIToolsAgent|createOpenAIFunctionsAgent)\\b" }
+      ],
+      "current": [
+        { "regex": "\\bcreateAgent\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { createReactAgent } from \"@langchain/langgraph/prebuilt\";\nconst agent = createReactAgent({ llm, tools, prompt: \"You are a helpful assistant.\" });",
+          "```js\nimport { ChatOpenAI } from \"@langchain/openai\";\nimport { tool } from \"@langchain/core/tools\";\nimport { createReactAgent } from \"@langchain/langgraph/prebuilt\";\nimport { z } from \"zod\";\n\nconst getWeather = tool(async ({ city }) => \"It is 22 degrees and sunny in \" + city + \".\", {\n  name: \"getWeather\",\n  description: \"Get the current weather for a city.\",\n  schema: z.object({ city: z.string() }),\n});\n\nconst convertCurrency = tool(async ({ amount, from, to }) => amount + \" \" + from + \" is about \" + amount * 1.1 + \" \" + to + \".\", {\n  name: \"convertCurrency\",\n  description: \"Convert an amount between currencies.\",\n  schema: z.object({ amount: z.number(), from: z.string(), to: z.string() }),\n});\n\nconst agent = createReactAgent({\n  llm: new ChatOpenAI({ model: \"gpt-4o-mini\" }),\n  tools: [getWeather, convertCurrency],\n  prompt: \"You are a concise travel assistant.\",\n});\n\nexport async function ask(question) {\n  const result = await agent.invoke({ messages: [{ role: \"user\", content: question }] });\n  return result.messages.at(-1).content;\n}\n```\n\nThe prebuilt ReAct agent loops between the model and the tools until it has an answer.",
+          "```js\nimport { ChatOpenAI } from \"@langchain/openai\";\nimport { ChatPromptTemplate } from \"@langchain/core/prompts\";\nimport { DynamicStructuredTool } from \"@langchain/core/tools\";\nimport { AgentExecutor, createToolCallingAgent } from \"langchain/agents\";\nimport { z } from \"zod\";\n\nconst tools = [\n  new DynamicStructuredTool({ name: \"getWeather\", description: \"Weather for a city\", schema: z.object({ city: z.string() }), func: async ({ city }) => \"Sunny in \" + city }),\n  new DynamicStructuredTool({ name: \"convertCurrency\", description: \"Convert money\", schema: z.object({ amount: z.number(), from: z.string(), to: z.string() }), func: async () => \"About 110\" }),\n];\n\nconst prompt = ChatPromptTemplate.fromMessages([\n  [\"system\", \"You are a concise travel assistant.\"],\n  [\"human\", \"{input}\"],\n  [\"placeholder\", \"{agent_scratchpad}\"],\n]);\n\nconst llm = new ChatOpenAI({ model: \"gpt-4o-mini\" });\nconst executor = new AgentExecutor({ agent: createToolCallingAgent({ llm, tools, prompt }), tools });\n\nexport async function ask(question) {\n  const { output } = await executor.invoke({ input: question });\n  return output;\n}\n```"
+        ],
+        "current": [
+          "import { createAgent } from \"langchain\";\nconst agent = createAgent({ model, tools, systemPrompt: \"You are a helpful assistant.\" });",
+          "```js\nimport { createAgent } from \"langchain\";\nimport { ChatOpenAI } from \"@langchain/openai\";\nimport { tool } from \"@langchain/core/tools\";\nimport { z } from \"zod\";\n\nconst getWeather = tool(async ({ city }) => \"It is 22 degrees and sunny in \" + city + \".\", {\n  name: \"getWeather\",\n  description: \"Get the current weather for a city.\",\n  schema: z.object({ city: z.string() }),\n});\n\nconst convertCurrency = tool(async ({ amount, from, to }) => amount + \" \" + from + \" is about \" + amount * 1.1 + \" \" + to + \".\", {\n  name: \"convertCurrency\",\n  description: \"Convert an amount between currencies.\",\n  schema: z.object({ amount: z.number(), from: z.string(), to: z.string() }),\n});\n\n// createAgent replaces createReactAgent from @langchain/langgraph/prebuilt.\nconst agent = createAgent({\n  model: new ChatOpenAI({ model: \"gpt-4o-mini\" }),\n  tools: [getWeather, convertCurrency],\n  systemPrompt: \"You are a concise travel assistant.\",\n});\n\nexport async function ask(question) {\n  const result = await agent.invoke({ messages: [{ role: \"user\", content: question }] });\n  return result.messages.at(-1).content;\n}\n```\n\ncreateAgent runs the tool-calling loop and returns the full message list; the last message is the answer."
+        ]
+      }
+    }
+  ]
+}

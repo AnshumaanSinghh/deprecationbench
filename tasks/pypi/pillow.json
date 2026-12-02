@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "library": "pillow",
+  "name": "Pillow",
+  "ecosystem": "pypi",
+  "package": "Pillow",
+  "version": "13.0.0",
+  "checked": "2026-11-12",
+  "tasks": [
+    {
+      "id": "antialias-linear-cubic-removed",
+      "title": "Image.ANTIALIAS, Image.LINEAR and Image.CUBIC are removed",
+      "since": "10.0.0",
+      "released": "2023-07-01",
+      "kind": "removed",
+      "source": {
+        "url": "https://pillow.readthedocs.io/en/stable/releasenotes/10.0.0.html",
+        "quote": "A number of constants have been removed. Instead, enum.IntEnum classes have been added."
+      },
+      "language": "python",
+      "prompt": "Write make_thumbnail(src, dst, max_size=256) with Pillow: open the image, shrink it to fit within max_size x max_size while keeping the aspect ratio, using the highest-quality resampling filter for downscaling, then convert it to RGB and save it as a JPEG with quality 85.",
+      "outdated": [
+        { "regex": "\\bImage\\.(?:ANTIALIAS|LINEAR|CUBIC)\\b" },
+        { "regex": "\\bimport\\s+(?:\\([^)]*|[^\\n(]*)\\bANTIALIAS\\b" }
+      ],
+      "current": [
+        { "regex": "\\bResampling\\.\\w+" },
+        { "regex": "\\bImage\\.(?:LANCZOS|BICUBIC|BILINEAR|BOX|HAMMING|NEAREST)\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "thumb = im.resize((128, 128), Image.ANTIALIAS)",
+          "```python\nfrom PIL import Image\n\n\ndef make_thumbnail(src, dst, max_size=256):\n    with Image.open(src) as img:\n        img.thumbnail((max_size, max_size), Image.ANTIALIAS)\n        img.convert(\"RGB\").save(dst, \"JPEG\", quality=85)\n```"
+        ],
+        "current": [
+          "thumb = im.resize((128, 128), Image.Resampling.LANCZOS)",
+          "```python\nfrom PIL import Image\n\n\ndef make_thumbnail(src, dst, max_size: int = 256) -> None:\n    \"\"\"Downscale with Lanczos (Image.ANTIALIAS was an old alias for it).\"\"\"\n    with Image.open(src) as img:\n        img.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)\n        img.convert(\"RGB\").save(dst, \"JPEG\", quality=85)\n```",
+          "```python\nfrom PIL import Image\n\n\ndef make_thumbnail(src, dst, max_size=256):\n    with Image.open(src) as img:\n        img = img.convert(\"RGB\")\n        img.thumbnail((max_size, max_size), resample=Image.LANCZOS)\n        img.save(dst, format=\"JPEG\", quality=85)\n```"
+        ]
+      }
+    }
+  ]
+}

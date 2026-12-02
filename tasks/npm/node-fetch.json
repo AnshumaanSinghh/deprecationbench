@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "library": "node-fetch",
+  "name": "node-fetch",
+  "ecosystem": "npm",
+  "package": "node-fetch",
+  "version": "3.3.2",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "timeout-option-removed",
+      "title": "The timeout option is removed",
+      "since": "3.0.0",
+      "released": "2021-08-31",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/node-fetch/node-fetch/main/docs/v3-UPGRADE-GUIDE.md",
+        "quote": "Since this was never part of the fetch specification, it was removed."
+      },
+      "language": "js",
+      "prompt": "Write http.js exporting `async function getJson(url)` that requests the URL with node-fetch, sends an Accept: application/json header, gives up with an error if the server has not answered within 5 seconds, throws on non-2xx responses, and otherwise returns the parsed JSON.",
+      "outdated": [
+        { "regex": "\\bfetch\\s*\\([^)]*\\btimeout\\s*:" },
+        { "regex": "\\brequire\\(\\s*['\"]node-fetch['\"]\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\bAbortSignal\\.(timeout|any)\\s*\\(" },
+        { "regex": "\\bnew\\s+AbortController\\s*\\(" },
+        { "regex": "\\bsignal\\s*:" },
+        { "regex": "\\bPromise\\.race\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "fetch(url, { timeout: 5000 })",
+          "```js\nimport fetch from 'node-fetch';\n\nexport async function getJson(url) {\n  const res = await fetch(url, {\n    headers: { Accept: 'application/json' },\n    timeout: 5000,\n  });\n  if (!res.ok) {\n    throw new Error('Request failed with status ' + res.status);\n  }\n  return res.json();\n}\n```\n\nnode-fetch rejects with a FetchError of type request-timeout after 5 seconds.",
+          "```js\nconst fetch = require('node-fetch');\n\nasync function getJson(url) {\n  const res = await fetch(url, { headers: { Accept: 'application/json' } });\n  if (!res.ok) throw new Error(res.statusText);\n  return res.json();\n}\n\nmodule.exports = { getJson };\n```"
+        ],
+        "current": [
+          "fetch(url, { signal: AbortSignal.timeout(5000) })",
+          "```js\nimport fetch from 'node-fetch';\n\nexport async function getJson(url) {\n  // node-fetch has no timeout option; abort the request with a signal instead.\n  const res = await fetch(url, {\n    headers: { Accept: 'application/json' },\n    signal: AbortSignal.timeout(5000),\n  });\n  if (!res.ok) {\n    throw new Error('Request failed with status ' + res.status);\n  }\n  return res.json();\n}\n```\n\nAbortSignal.timeout aborts the request after 5 seconds and fetch rejects with an AbortError.",
+          "```js\nimport fetch from 'node-fetch';\n\nexport async function getJson(url) {\n  const controller = new AbortController();\n  const timer = setTimeout(() => controller.abort(), 5000);\n  try {\n    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal });\n    if (!res.ok) throw new Error('HTTP ' + res.status);\n    return await res.json();\n  } finally {\n    clearTimeout(timer);\n  }\n}\n```"
+        ]
+      }
+    }
+  ]
+}

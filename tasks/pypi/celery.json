@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "library": "celery",
+  "name": "Celery",
+  "ecosystem": "pypi",
+  "package": "celery",
+  "version": "5.7.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "celery-task-module-removed",
+      "title": "The celery.task module is removed (task, periodic_task, Task imports)",
+      "since": "5.0.0",
+      "released": "2020-09-24",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.celeryq.dev/en/stable/history/whatsnew-5.0.html",
+        "quote": "If you were using the `celery.task` module before, you should import directly from the `celery` module instead."
+      },
+      "language": "python",
+      "prompt": "Write tasks.py for my Celery project (the Celery app object is app in proj/celery.py). I need send_reminder_email(user_id), retried up to 3 times on smtplib.SMTPException with a 60 second delay, using send_email(to, subject, body) from proj.mail and get_user(user_id) from proj.users, and cleanup_expired_sessions(), which calls delete_expired_sessions() from proj.sessions and must run automatically every night at 03:00.",
+      "outdated": [
+        {
+          "regex": "\\bfrom\\s+celery\\.task[\\w.]*\\s+import\\b"
+        },
+        {
+          "regex": "^[ \\t]*import\\s+celery\\.task\\b"
+        },
+        {
+          "regex": "@periodic_task\\b"
+        },
+        {
+          "regex": "\\bfrom\\s+celery\\.decorators\\s+import\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "@shared_task\\b"
+        },
+        {
+          "regex": "@\\w+\\.task\\b"
+        },
+        {
+          "regex": "\\bbeat_schedule\\b"
+        },
+        {
+          "regex": "\\badd_periodic_task\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from celery.task import task, Task\n\n@task\ndef add(x, y):\n    return x + y",
+          "```python\nimport smtplib\n\nfrom celery.schedules import crontab\nfrom celery.task import periodic_task, task\n\nfrom proj.mail import send_email\nfrom proj.sessions import delete_expired_sessions\nfrom proj.users import get_user\n\n\n@task(bind=True, max_retries=3, default_retry_delay=60)\ndef send_reminder_email(self, user_id):\n    user = get_user(user_id)\n    try:\n        send_email(user.email, \"Reminder\", \"Don't forget to finish setting up your account.\")\n    except smtplib.SMTPException as exc:\n        raise self.retry(exc=exc)\n\n\n@periodic_task(run_every=crontab(hour=3, minute=0))\ndef cleanup_expired_sessions():\n    delete_expired_sessions()\n```"
+        ],
+        "current": [
+          "from celery import Task, shared_task\n\n@shared_task\ndef add(x, y):\n    return x + y",
+          "```python\nimport smtplib\n\nfrom celery import shared_task\nfrom celery.schedules import crontab\n\nfrom proj.celery import app\nfrom proj.mail import send_email\nfrom proj.sessions import delete_expired_sessions\nfrom proj.users import get_user\n\n\n@shared_task(bind=True, max_retries=3, default_retry_delay=60)\ndef send_reminder_email(self, user_id):\n    user = get_user(user_id)\n    try:\n        send_email(user.email, \"Reminder\", \"Don't forget to finish setting up your account.\")\n    except smtplib.SMTPException as exc:\n        raise self.retry(exc=exc)\n\n\n@shared_task\ndef cleanup_expired_sessions():\n    delete_expired_sessions()\n\n\n# periodic_task from celery.task is gone: schedule it with beat instead.\napp.conf.beat_schedule = {\n    \"cleanup-expired-sessions\": {\n        \"task\": \"proj.tasks.cleanup_expired_sessions\",\n        \"schedule\": crontab(hour=3, minute=0),\n    },\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "old-uppercase-settings-deprecated",
+      "title": "Old uppercase setting names (BROKER_URL, CELERYD_*, CELERYBEAT_*) are removed in Celery 6.0",
+      "since": "5.0.0",
+      "released": "2020-09-24",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://docs.celeryq.dev/en/stable/history/whatsnew-5.0.html",
+        "quote": "We elected to extend the deprecation period until 6.0 since we did not loudly warn about using these deprecated settings."
+      },
+      "language": "python",
+      "prompt": "Write celeryconfig.py for my Celery app, loaded with app.config_from_object(\"celeryconfig\") (no Django). Redis broker at redis://localhost:6379/0, results stored in redis://localhost:6379/1, JSON serialization only, UTC timezone, 4 worker processes, each worker prefetching only one task at a time, and reports.tasks.daily_report scheduled every day at 07:00.",
+      "extraDeps": {
+        "redis": "8.2.0"
+      },
+      "outdated": [
+        {
+          "regex": "(?<![\\w.])(?:BROKER_\\w+|CELERYD_\\w+|CELERYBEAT_\\w+|CELERY_(?:RESULT_BACKEND|TASK_SERIALIZER|RESULT_SERIALIZER|ACCEPT_CONTENT|TIMEZONE|ENABLE_UTC|ALWAYS_EAGER|IMPORTS|ROUTES))\\s*="
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\b(?:broker_url|result_backend|task_serializer|accept_content|worker_concurrency|worker_prefetch_multiplier|beat_schedule)\\s*="
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "BROKER_URL = \"redis://localhost:6379/0\"\nCELERYD_CONCURRENCY = 4",
+          "```python\nfrom celery.schedules import crontab\n\nBROKER_URL = \"redis://localhost:6379/0\"\nCELERY_RESULT_BACKEND = \"redis://localhost:6379/1\"\nCELERY_TASK_SERIALIZER = \"json\"\nCELERY_RESULT_SERIALIZER = \"json\"\nCELERY_ACCEPT_CONTENT = [\"json\"]\nCELERY_TIMEZONE = \"UTC\"\nCELERY_ENABLE_UTC = True\nCELERYD_CONCURRENCY = 4\nCELERYD_PREFETCH_MULTIPLIER = 1\n\nCELERYBEAT_SCHEDULE = {\n    \"daily-report\": {\n        \"task\": \"reports.tasks.daily_report\",\n        \"schedule\": crontab(hour=7, minute=0),\n    },\n}\n```"
+        ],
+        "current": [
+          "broker_url = \"redis://localhost:6379/0\"\nworker_concurrency = 4",
+          "```python\nfrom celery.schedules import crontab\n\n# Lowercase setting names; BROKER_URL / CELERYD_* are the pre-4.0 spellings.\nbroker_url = \"redis://localhost:6379/0\"\nresult_backend = \"redis://localhost:6379/1\"\n\ntask_serializer = \"json\"\nresult_serializer = \"json\"\naccept_content = [\"json\"]\n\ntimezone = \"UTC\"\nenable_utc = True\n\nworker_concurrency = 4\nworker_prefetch_multiplier = 1\n\nbeat_schedule = {\n    \"daily-report\": {\n        \"task\": \"reports.tasks.daily_report\",\n        \"schedule\": crontab(hour=7, minute=0),\n    },\n}\n```"
+        ]
+      }
+    }
+  ]
+}

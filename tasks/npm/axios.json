@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "library": "axios",
+  "name": "Axios",
+  "ecosystem": "npm",
+  "package": "axios",
+  "version": "1.21.1",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "interceptor-internal-config-type",
+      "title": "Request interceptors receive InternalAxiosRequestConfig (TypeScript)",
+      "since": "1.0.0",
+      "released": "2022-10-04",
+      "kind": "changed",
+      "source": {
+        "url": "https://axios.rest/pages/getting-started/upgrade-guide",
+        "quote": "In v1.x you need to leverage the type `InternalAxiosRequestConfig` to type the `config` parameter in the `request` interceptor."
+      },
+      "language": "ts",
+      "prompt": "Write api.ts that exports an axios instance for https://api.example.com with a 10 second timeout. Add a request interceptor that reads the token with getToken() from ./auth.ts and, when there is one, sets the Authorization header to \"Bearer <token>\". Our lint rules require an explicit type annotation on the interceptor callback's parameter, and the project uses strict TypeScript.",
+      "extraDeps": { "typescript": "7.0.2" },
+      "outdated": [
+        { "regex": "\\.request\\.use\\(\\s*(async\\s+)?(function\\b[^(]*)?\\(\\s*\\w+\\s*:\\s*AxiosRequestConfig\\b" },
+        { "regex": "\\(\\s*\\w+\\s*:\\s*AxiosRequestConfig(<[^>]*>)?\\s*\\)\\s*:\\s*(Promise<\\s*)?AxiosRequestConfig\\b" }
+      ],
+      "current": [
+        { "regex": "\\bInternalAxiosRequestConfig\\b" },
+        { "regex": "\\.request\\.use\\(\\s*(async\\s+)?\\(?\\s*\\w+\\s*\\)?\\s*=>" },
+        { "regex": "\\.request\\.use\\(\\s*(async\\s+)?function\\b[^(]*\\(\\s*\\w+\\s*\\)" }
+      ],
+      "examples": {
+        "outdated": [
+          "axios.interceptors.request.use((config: AxiosRequestConfig) => config);",
+          "```ts\nimport axios, { AxiosRequestConfig } from 'axios';\nimport { getToken } from './auth';\n\nexport const api = axios.create({\n  baseURL: 'https://api.example.com',\n  timeout: 10_000,\n});\n\napi.interceptors.request.use((config: AxiosRequestConfig) => {\n  const token = getToken();\n  if (token) {\n    config.headers = { ...config.headers, Authorization: 'Bearer ' + token };\n  }\n  return config;\n});\n```\n\nThe interceptor adds the bearer token to every request when one is available.",
+          "```ts\nimport axios, { type AxiosRequestConfig } from 'axios';\nimport { getToken } from './auth';\n\nexport const api = axios.create({ baseURL: 'https://api.example.com', timeout: 10000 });\n\nfunction addAuth(config: AxiosRequestConfig): AxiosRequestConfig {\n  const token = getToken();\n  if (token && config.headers) config.headers.Authorization = 'Bearer ' + token;\n  return config;\n}\n\napi.interceptors.request.use(addAuth);\n```"
+        ],
+        "current": [
+          "axios.interceptors.request.use((config: InternalAxiosRequestConfig) => config);",
+          "```ts\nimport axios, { type InternalAxiosRequestConfig } from 'axios';\nimport { getToken } from './auth';\n\nexport const api = axios.create({\n  baseURL: 'https://api.example.com',\n  timeout: 10_000,\n});\n\n// Request interceptors get InternalAxiosRequestConfig, not AxiosRequestConfig.\napi.interceptors.request.use((config: InternalAxiosRequestConfig) => {\n  const token = getToken();\n  if (token) {\n    config.headers.set('Authorization', 'Bearer ' + token);\n  }\n  return config;\n});\n```\n\nInternalAxiosRequestConfig always has headers, so no null check is needed.",
+          "```ts\nimport axios from 'axios';\nimport { getToken } from './auth';\n\nexport const api = axios.create({ baseURL: 'https://api.example.com', timeout: 10000 });\n\napi.interceptors.request.use(async (config) => {\n  const token = getToken();\n  if (token) config.headers.Authorization = 'Bearer ' + token;\n  return config;\n});\n```"
+        ]
+      }
+    }
+  ]
+}

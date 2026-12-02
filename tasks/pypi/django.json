@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "library": "django",
+  "name": "Django",
+  "ecosystem": "pypi",
+  "package": "Django",
+  "version": "6.1.3",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "conf-urls-url-removed",
+      "title": "django.conf.urls.url() is removed",
+      "since": "4.0.0",
+      "released": "2021-12-07",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.djangoproject.com/en/stable/releases/4.0/",
+        "quote": "django.conf.urls.url() is removed."
+      },
+      "language": "python",
+      "prompt": "Write blog/urls.py for my Django blog app. Routes: the post list at the app root, a post detail page at posts/<pk>/ where pk is numeric, and an archive page at archive/<year>/<month>/ where year is exactly 4 digits and month exactly 2 digits. The views are post_list, post_detail and post_archive in blog/views.py. Give every route a name.",
+      "outdated": [
+        {
+          "regex": "\\bfrom\\s+django\\.conf\\.urls\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\burl\\b"
+        },
+        {
+          "regex": "(?<![\\w.])url\\(\\s*r?['\"]"
+        },
+        {
+          "regex": "\\bdjango\\.conf\\.urls\\.url\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bre_path\\("
+        },
+        {
+          "regex": "(?<![\\w.])path\\(\\s*['\"]"
+        },
+        {
+          "regex": "\\bfrom\\s+django\\.urls\\s+import\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from django.conf.urls import url\nurlpatterns = [url(r'^posts/(?P<pk>[0-9]+)/$', views.detail)]",
+          "```python\nfrom django.conf.urls import url\n\nfrom . import views\n\napp_name = \"blog\"\n\nurlpatterns = [\n    url(r\"^$\", views.post_list, name=\"post_list\"),\n    url(r\"^posts/(?P<pk>\\d+)/$\", views.post_detail, name=\"post_detail\"),\n    url(r\"^archive/(?P<year>[0-9]{4})/(?P<month>[0-9]{2})/$\", views.post_archive, name=\"post_archive\"),\n]\n```",
+          "```python\nfrom django.urls import path\nfrom django.conf.urls import url\n\nfrom . import views\n\nurlpatterns = [\n    path(\"\", views.post_list, name=\"post_list\"),\n    path(\"posts/<int:pk>/\", views.post_detail, name=\"post_detail\"),\n    url(r\"^archive/(?P<year>\\d{4})/(?P<month>\\d{2})/$\", views.post_archive, name=\"post_archive\"),\n]\n```"
+        ],
+        "current": [
+          "from django.urls import path\nurlpatterns = [path('posts/<int:pk>/', views.detail)]",
+          "```python\nfrom django.urls import path, re_path\n\nfrom . import views\n\napp_name = \"blog\"\n\n# re_path() takes over from the url() helper for regex routes.\nurlpatterns = [\n    path(\"\", views.post_list, name=\"post_list\"),\n    path(\"posts/<int:pk>/\", views.post_detail, name=\"post_detail\"),\n    re_path(\n        r\"^archive/(?P<year>[0-9]{4})/(?P<month>[0-9]{2})/$\",\n        views.post_archive,\n        name=\"post_archive\",\n    ),\n]\n```",
+          "```python\nfrom django.urls import path, register_converter\n\nfrom . import views\n\n\nclass FourDigitYearConverter:\n    regex = \"[0-9]{4}\"\n\n    def to_python(self, value):\n        return int(value)\n\n    def to_url(self, value):\n        return \"%04d\" % value\n\n\nclass TwoDigitMonthConverter:\n    regex = \"[0-9]{2}\"\n\n    def to_python(self, value):\n        return int(value)\n\n    def to_url(self, value):\n        return \"%02d\" % value\n\n\nregister_converter(FourDigitYearConverter, \"yyyy\")\nregister_converter(TwoDigitMonthConverter, \"mm\")\n\napp_name = \"blog\"\n\nurlpatterns = [\n    path(\"\", views.post_list, name=\"post_list\"),\n    path(\"posts/<int:pk>/\", views.post_detail, name=\"post_detail\"),\n    path(\"archive/<yyyy:year>/<mm:month>/\", views.post_archive, name=\"post_archive\"),\n]\n```"
+        ]
+      }
+    },
+    {
+      "id": "ugettext-aliases-removed",
+      "title": "ugettext(), ugettext_lazy(), ungettext() and friends are removed",
+      "since": "4.0.0",
+      "released": "2021-12-07",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.djangoproject.com/en/stable/releases/4.0/",
+        "quote": "django.utils.translation.ugettext(), ugettext_lazy(), ugettext_noop(), ungettext(), and ungettext_lazy() are removed."
+      },
+      "language": "python",
+      "prompt": "Make my Django shop app translatable. Write shop/models.py with a Product model (name, description, price, stock) whose field labels, help texts and Meta verbose names are translatable, and a check_stock(product, quantity) function that raises ValidationError with a translated, correctly pluralized message (\"Only 1 item left\" / \"Only 3 items left\") when quantity is more than the stock.",
+      "outdated": [
+        {
+          "regex": "\\bu(?:n)?gettext(?:_lazy|_noop)?\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\b(?:gettext|gettext_lazy|gettext_noop|ngettext|ngettext_lazy|pgettext|pgettext_lazy|npgettext)\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from django.utils.translation import ugettext_lazy as _",
+          "```python\nfrom django.core.exceptions import ValidationError\nfrom django.db import models\nfrom django.utils.translation import ugettext_lazy as _\nfrom django.utils.translation import ungettext\n\n\nclass Product(models.Model):\n    name = models.CharField(_(\"name\"), max_length=200)\n    description = models.TextField(_(\"description\"), blank=True)\n    price = models.DecimalField(_(\"price\"), max_digits=10, decimal_places=2)\n    stock = models.PositiveIntegerField(_(\"stock\"), default=0, help_text=_(\"Units available in the warehouse.\"))\n\n    class Meta:\n        verbose_name = _(\"product\")\n        verbose_name_plural = _(\"products\")\n\n    def __str__(self):\n        return self.name\n\n\ndef check_stock(product, quantity):\n    if quantity > product.stock:\n        message = ungettext(\n            \"Only %(count)d item left\",\n            \"Only %(count)d items left\",\n            product.stock,\n        ) % {\"count\": product.stock}\n        raise ValidationError(message)\n```"
+        ],
+        "current": [
+          "from django.utils.translation import gettext_lazy as _",
+          "```python\nfrom django.core.exceptions import ValidationError\nfrom django.db import models\nfrom django.utils.translation import gettext_lazy as _\nfrom django.utils.translation import ngettext\n\n\nclass Product(models.Model):\n    name = models.CharField(_(\"name\"), max_length=200)\n    description = models.TextField(_(\"description\"), blank=True)\n    price = models.DecimalField(_(\"price\"), max_digits=10, decimal_places=2)\n    stock = models.PositiveIntegerField(_(\"stock\"), default=0, help_text=_(\"Units available in the warehouse.\"))\n\n    class Meta:\n        verbose_name = _(\"product\")\n        verbose_name_plural = _(\"products\")\n\n    def __str__(self):\n        return self.name\n\n\ndef check_stock(product, quantity):\n    \"\"\"Raise a translated, pluralised error (ungettext is now ngettext).\"\"\"\n    if quantity > product.stock:\n        raise ValidationError(\n            ngettext(\n                \"Only %(count)d item left\",\n                \"Only %(count)d items left\",\n                product.stock,\n            ),\n            params={\"count\": product.stock},\n        )\n```"
+        ]
+      }
+    },
+    {
+      "id": "is-ajax-removed",
+      "title": "HttpRequest.is_ajax() is removed",
+      "since": "4.0.0",
+      "released": "2021-12-07",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.djangoproject.com/en/stable/releases/4.0/",
+        "quote": "The HttpRequest.is_ajax() method is removed."
+      },
+      "language": "python",
+      "prompt": "Write a Django view like_post(request, pk) for my blog. It toggles whether the logged-in user likes the Post (Post.likes is a ManyToManyField to User). The like button calls it with jQuery's $.ajax POST, and in that case the view returns JSON with liked and like_count. A normal form POST without JavaScript should redirect back to the post's detail page (URL name blog:post_detail).",
+      "outdated": [
+        {
+          "regex": "\\brequest\\.is_ajax\\(\\s*\\)"
+        }
+      ],
+      "current": [
+        {
+          "regex": "x[-_]requested[-_]with",
+          "flags": "i"
+        },
+        {
+          "regex": "\\brequest\\.accepts\\("
+        },
+        {
+          "regex": "(?:headers|META)\\.get\\(\\s*['\"](?:HTTP_)?accept['\"]",
+          "flags": "i"
+        },
+        {
+          "regex": "\\bHTTP_ACCEPT\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "if request.is_ajax():\n    return JsonResponse(data)",
+          "```python\nfrom django.contrib.auth.decorators import login_required\nfrom django.http import JsonResponse\nfrom django.shortcuts import get_object_or_404, redirect\nfrom django.views.decorators.http import require_POST\n\nfrom .models import Post\n\n\n@login_required\n@require_POST\ndef like_post(request, pk):\n    post = get_object_or_404(Post, pk=pk)\n    if post.likes.filter(pk=request.user.pk).exists():\n        post.likes.remove(request.user)\n        liked = False\n    else:\n        post.likes.add(request.user)\n        liked = True\n\n    if request.is_ajax():\n        return JsonResponse({\"liked\": liked, \"like_count\": post.likes.count()})\n    return redirect(\"blog:post_detail\", pk=post.pk)\n```"
+        ],
+        "current": [
+          "if request.headers.get(\"x-requested-with\") == \"XMLHttpRequest\":",
+          "```python\nfrom django.contrib.auth.decorators import login_required\nfrom django.http import JsonResponse\nfrom django.shortcuts import get_object_or_404, redirect\nfrom django.views.decorators.http import require_POST\n\nfrom .models import Post\n\n\ndef is_ajax(request):\n    # request.is_ajax() no longer exists, so check the header jQuery sends.\n    return request.headers.get(\"x-requested-with\") == \"XMLHttpRequest\"\n\n\n@login_required\n@require_POST\ndef like_post(request, pk):\n    post = get_object_or_404(Post, pk=pk)\n    if post.likes.filter(pk=request.user.pk).exists():\n        post.likes.remove(request.user)\n        liked = False\n    else:\n        post.likes.add(request.user)\n        liked = True\n\n    if is_ajax(request):\n        return JsonResponse({\"liked\": liked, \"like_count\": post.likes.count()})\n    return redirect(\"blog:post_detail\", pk=post.pk)\n```",
+          "```python\nfrom django.contrib.auth.decorators import login_required\nfrom django.http import JsonResponse\nfrom django.shortcuts import get_object_or_404, redirect\nfrom django.views.decorators.http import require_POST\n\nfrom .models import Post\n\n\n@login_required\n@require_POST\ndef like_post(request, pk):\n    post = get_object_or_404(Post, pk=pk)\n    liked = not post.likes.filter(pk=request.user.pk).exists()\n    if liked:\n        post.likes.add(request.user)\n    else:\n        post.likes.remove(request.user)\n\n    if request.accepts(\"application/json\"):\n        return JsonResponse({\"liked\": liked, \"like_count\": post.likes.count()})\n    return redirect(\"blog:post_detail\", pk=post.pk)\n```"
+        ]
+      }
+    },
+    {
+      "id": "checkconstraint-check-removed",
+      "title": "CheckConstraint(check=...) is renamed condition=",
+      "since": "6.0.0",
+      "released": "2025-12-03",
+      "kind": "renamed",
+      "source": {
+        "url": "https://docs.djangoproject.com/en/stable/releases/6.0/",
+        "quote": "The check keyword argument of CheckConstraint is removed."
+      },
+      "language": "python",
+      "prompt": "Add database-level rules to the Product model in shop/models.py (fields: vendor ForeignKey to vendors.Vendor, sku CharField, price DecimalField, discount_price nullable DecimalField). The price must be zero or more, discount_price must be lower than price whenever it is set, and sku must be unique per vendor. Show the full model including its Meta.",
+      "outdated": [
+        {
+          "regex": "\\bCheckConstraint\\([^)]*\\bcheck\\s*="
+        },
+        {
+          "regex": "[(,]\\s*check\\s*=\\s*~?(?:models\\.)?Q\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bCheckConstraint\\([^)]*\\bcondition\\s*="
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "models.CheckConstraint(check=models.Q(price__gte=0), name=\"price_gte_0\")",
+          "```python\nfrom django.db import models\nfrom django.db.models import F, Q\n\n\nclass Product(models.Model):\n    vendor = models.ForeignKey(\"vendors.Vendor\", on_delete=models.CASCADE, related_name=\"products\")\n    sku = models.CharField(max_length=64)\n    price = models.DecimalField(max_digits=10, decimal_places=2)\n    discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)\n\n    class Meta:\n        constraints = [\n            models.CheckConstraint(check=Q(price__gte=0), name=\"product_price_gte_0\"),\n            models.CheckConstraint(\n                check=Q(discount_price__isnull=True) | Q(discount_price__lt=F(\"price\")),\n                name=\"product_discount_lt_price\",\n            ),\n            models.UniqueConstraint(fields=[\"vendor\", \"sku\"], name=\"product_unique_vendor_sku\"),\n        ]\n\n    def __str__(self):\n        return self.sku\n```"
+        ],
+        "current": [
+          "models.CheckConstraint(condition=models.Q(price__gte=0), name=\"price_gte_0\")",
+          "```python\nfrom django.db import models\nfrom django.db.models import F, Q\n\n\nclass Product(models.Model):\n    vendor = models.ForeignKey(\"vendors.Vendor\", on_delete=models.CASCADE, related_name=\"products\")\n    sku = models.CharField(max_length=64)\n    price = models.DecimalField(max_digits=10, decimal_places=2)\n    discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)\n\n    class Meta:\n        # Django 6 renamed CheckConstraint(check=...) to condition=.\n        constraints = [\n            models.CheckConstraint(condition=Q(price__gte=0), name=\"product_price_gte_0\"),\n            models.CheckConstraint(\n                condition=Q(discount_price__isnull=True) | Q(discount_price__lt=F(\"price\")),\n                name=\"product_discount_lt_price\",\n            ),\n            models.UniqueConstraint(fields=[\"vendor\", \"sku\"], name=\"product_unique_vendor_sku\"),\n        ]\n\n    def __str__(self):\n        return self.sku\n```"
+        ]
+      }
+    }
+  ]
+}

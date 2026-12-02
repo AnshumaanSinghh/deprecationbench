@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "library": "express",
+  "name": "Express",
+  "ecosystem": "npm",
+  "package": "express",
+  "version": "5.3.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "unnamed-wildcard-routes",
+      "title": "Wildcards in route paths must be named: /* becomes /*splat",
+      "since": "5.0.0",
+      "released": "2024-09-10",
+      "kind": "changed",
+      "source": {
+        "url": "https://expressjs.com/en/guide/migrating-5/",
+        "quote": "The wildcard * must have a name, matching the behavior of parameters :, use /*splat instead of /*"
+      },
+      "language": "js",
+      "prompt": "Write server.js for my single-page app: serve the built files in ./client/dist as static assets, answer GET /api/health with { ok: true }, and for every other GET request send client/dist/index.html so client-side routing still works after a page refresh. Listen on process.env.PORT or 3000.",
+      "outdated": [
+        { "regex": "\\.(?:get|post|put|patch|delete|all|use|options|head|route)\\s*\\(\\s*['\"`][^'\"`]*\\*['\"`]" },
+        { "regex": "\\.(?:get|post|put|patch|delete|all|use|options|head|route)\\s*\\(\\s*['\"`][^'\"`]*\\(\\.\\*\\)" }
+      ],
+      "current": [
+        { "regex": "\\.(?:get|post|put|patch|delete|all|use|options|head|route)\\s*\\(\\s*['\"`][^'\"`]*\\*[A-Za-z_$][\\w$]*\\}?['\"`]" },
+        { "regex": "\\.(?:get|all|use)\\s*\\(\\s*\\/[^\\/*\\s]" },
+        { "regex": "\\.use\\s*\\(\\s*(?:async\\s*)?(?:function\\s*\\w*\\s*)?\\(\\s*req\\b[\\s\\S]{0,300}?\\bsendFile\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "app.get('/*', handler);\napp.all('*', notFound);",
+          "```js\nimport express from 'express';\nimport path from 'node:path';\nimport { fileURLToPath } from 'node:url';\n\nconst __dirname = path.dirname(fileURLToPath(import.meta.url));\nconst app = express();\nconst dist = path.join(__dirname, 'client', 'dist');\n\napp.use(express.static(dist));\n\napp.get('/api/health', (req, res) => {\n  res.json({ ok: true });\n});\n\napp.get('*', (req, res) => {\n  res.sendFile(path.join(dist, 'index.html'));\n});\n\nconst port = process.env.PORT || 3000;\napp.listen(port, () => console.log(`Listening on ${port}`));\n```"
+        ],
+        "current": [
+          "app.get('/*splat', handler);\napp.all('/{*splat}', notFound);",
+          "```js\nimport express from 'express';\nimport path from 'node:path';\nimport { fileURLToPath } from 'node:url';\n\nconst __dirname = path.dirname(fileURLToPath(import.meta.url));\nconst app = express();\nconst dist = path.join(__dirname, 'client', 'dist');\n\napp.use(express.static(dist));\n\napp.get('/api/health', (req, res) => {\n  res.json({ ok: true });\n});\n\n// Express 5 needs a named wildcard: a bare '*' path throws\napp.get('/{*splat}', (req, res) => {\n  res.sendFile(path.join(dist, 'index.html'));\n});\n\nconst port = process.env.PORT || 3000;\napp.listen(port, () => console.log(`Listening on ${port}`));\n```",
+          "```js\nimport express from 'express';\nimport path from 'node:path';\n\nconst app = express();\nconst dist = path.resolve('client/dist');\n\napp.use(express.static(dist));\napp.get('/api/health', (req, res) => res.json({ ok: true }));\n\n// SPA fallback for any GET that did not match a file or an API route\napp.use((req, res, next) => {\n  if (req.method !== 'GET') return next();\n  res.sendFile(path.join(dist, 'index.html'));\n});\n\napp.listen(process.env.PORT || 3000);\n```"
+        ]
+      }
+    },
+    {
+      "id": "optional-param-question-mark",
+      "title": "Optional route parameters use braces: /:ext? becomes {/:ext}",
+      "since": "5.0.0",
+      "released": "2024-09-10",
+      "kind": "changed",
+      "source": {
+        "url": "https://expressjs.com/en/guide/migrating-5/",
+        "quote": "The optional character ? is no longer supported, use braces instead."
+      },
+      "language": "js",
+      "prompt": "Write routes/posts.js: an Express router for my blog list. One handler must answer both /posts and /posts/2, /posts/3 and so on; the page number is optional and defaults to 1. Respond with { page, posts }, where posts comes from `await getPosts(page)` imported from ../db.js. The router is mounted at /, so its paths include the /posts prefix.",
+      "outdated": [
+        { "regex": "\\.(?:get|post|put|patch|delete|all|use|options|head|route)\\s*\\(\\s*['\"`][^'\"`]*:\\w+\\?" },
+        { "regex": "\\.(?:get|post|put|patch|delete|all|use|options|head|route)\\s*\\(\\s*\\[[^\\]]*:\\w+\\?" },
+        { "regex": "\\.(?:get|post|put|patch|delete|all|use|options|head|route)\\s*\\(\\s*['\"`][^'\"`]*:\\w+\\(" }
+      ],
+      "current": [
+        { "regex": "\\{\\/:\\w+\\}" },
+        { "regex": "['\"`]\\/posts\\/:\\w+['\"`]" }
+      ],
+      "examples": {
+        "outdated": [
+          "app.get('/users/:id?', listOrShow);",
+          "```js\nimport { Router } from 'express';\nimport { getPosts } from '../db.js';\n\nconst router = Router();\n\nrouter.get('/posts/:page?', async (req, res, next) => {\n  try {\n    const page = Number(req.params.page) || 1;\n    const posts = await getPosts(page);\n    res.json({ page, posts });\n  } catch (err) {\n    next(err);\n  }\n});\n\nexport default router;\n```",
+          "```js\nimport express from 'express';\nimport { getPosts } from '../db.js';\n\nconst router = express.Router();\n\nrouter.get('/posts/:page(\\\\d+)?', async (req, res) => {\n  const page = parseInt(req.params.page ?? '1', 10);\n  res.json({ page, posts: await getPosts(page) });\n});\n\nexport default router;\n```"
+        ],
+        "current": [
+          "app.get('/users{/:id}', listOrShow);",
+          "```js\nimport { Router } from 'express';\nimport { getPosts } from '../db.js';\n\nconst router = Router();\n\n// optional segment in braces; '/posts/:page?' is not valid in Express 5\nrouter.get('/posts{/:page}', async (req, res) => {\n  const page = Number.parseInt(req.params.page ?? '1', 10) || 1;\n  const posts = await getPosts(page);\n  res.json({ page, posts });\n});\n\nexport default router;\n```",
+          "```js\nimport express from 'express';\nimport { getPosts } from '../db.js';\n\nconst router = express.Router();\n\nasync function listPosts(req, res) {\n  const page = Math.max(1, Number(req.params.page) || 1);\n  res.json({ page, posts: await getPosts(page) });\n}\n\nrouter.get(['/posts', '/posts/:page'], listPosts);\n\nexport default router;\n```"
+        ]
+      }
+    },
+    {
+      "id": "res-send-number",
+      "title": "res.send(status) with a number no longer sends a status code",
+      "since": "5.0.0",
+      "released": "2024-09-10",
+      "kind": "removed",
+      "source": {
+        "url": "https://expressjs.com/en/guide/migrating-5/",
+        "quote": "Express 5 no longer supports the signature res.send(status), where status is a number. Instead, use the res.sendStatus(statusCode) function"
+      },
+      "language": "js",
+      "prompt": "Write routes/sessions.js: an Express router for a small session API backed by an in-memory Map. Any request without an x-api-key header gets a bare 401. POST / creates a session from req.body.userId and replies with status 201 and { id }; GET /:id replies with the session, or with status 404 and { error: 'Not found' }; DELETE /:id deletes it and replies with an empty 204.",
+      "outdated": [
+        { "regex": "\\bres\\.(?:send|json|jsonp)\\s*\\(\\s*\\d{3}\\b" },
+        { "regex": "\\bres\\.(?:send|json|jsonp)\\s*\\(\\s*(?:\\{[^{}]*\\}|['\"`][^'\"`]*['\"`]|[\\w$.]+)\\s*,\\s*\\d{3}\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\bres\\.sendStatus\\s*\\(" },
+        { "regex": "\\bres\\.status\\s*\\(" },
+        { "regex": "\\bres\\.statusCode\\s*=" }
+      ],
+      "examples": {
+        "outdated": [
+          "res.send(204);",
+          "```js\nimport { Router } from 'express';\nimport { randomUUID } from 'node:crypto';\n\nconst router = Router();\nconst sessions = new Map();\n\nrouter.use((req, res, next) => {\n  if (!req.get('x-api-key')) return res.send(401);\n  next();\n});\n\nrouter.post('/', (req, res) => {\n  const id = randomUUID();\n  sessions.set(id, { id, userId: req.body.userId, createdAt: Date.now() });\n  res.json(201, { id });\n});\n\nrouter.get('/:id', (req, res) => {\n  const session = sessions.get(req.params.id);\n  if (!session) return res.json(404, { error: 'Not found' });\n  res.json(session);\n});\n\nrouter.delete('/:id', (req, res) => {\n  sessions.delete(req.params.id);\n  res.send(204);\n});\n\nexport default router;\n```",
+          "```js\nrouter.get('/:id', (req, res) => {\n  const session = sessions.get(req.params.id);\n  if (!session) return res.json({ error: 'Not found' }, 404);\n  res.send(session);\n});\n```"
+        ],
+        "current": [
+          "res.sendStatus(204);",
+          "```js\nimport { Router } from 'express';\nimport { randomUUID } from 'node:crypto';\n\nconst router = Router();\nconst sessions = new Map();\n\nrouter.use((req, res, next) => {\n  if (!req.get('x-api-key')) return res.sendStatus(401);\n  next();\n});\n\nrouter.post('/', (req, res) => {\n  const id = randomUUID();\n  sessions.set(id, { id, userId: req.body.userId, createdAt: Date.now() });\n  res.status(201).json({ id });\n});\n\nrouter.get('/:id', (req, res) => {\n  const session = sessions.get(req.params.id);\n  if (!session) return res.status(404).json({ error: 'Not found' });\n  res.json(session);\n});\n\nrouter.delete('/:id', (req, res) => {\n  sessions.delete(req.params.id);\n  res.sendStatus(204); // res.send(204) no longer sets the status code\n});\n\nexport default router;\n```"
+        ]
+      }
+    }
+  ]
+}

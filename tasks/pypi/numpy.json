@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "library": "numpy",
+  "name": "NumPy",
+  "ecosystem": "pypi",
+  "package": "numpy",
+  "version": "2.5.4",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "builtin-type-aliases-removed",
+      "title": "np.int, np.float, np.object, np.complex and np.str are removed (np.bool came back in NumPy 2.0)",
+      "since": "1.24.0",
+      "released": "2022-12-18",
+      "kind": "removed",
+      "source": {
+        "url": "https://numpy.org/doc/stable/release/1.24.0-notes.html",
+        "quote": "The deprecation for the aliases np.object, np.bool, np.float, np.complex, np.str, and np.int is expired (introduces NumPy 1.20)."
+      },
+      "language": "python",
+      "prompt": "Write load_dataset(path) that reads a CSV of numbers (one header row, the last column is an integer class label) with NumPy and returns X as a float array, y as an integer array, and a boolean mask marking the rows of X that contain any NaN. Be explicit about every dtype.",
+      "outdated": [
+        {
+          "regex": "\\b(?:np|numpy)\\.(?:int|float|object|complex|str)\\b"
+        },
+        {
+          "regex": "\\b(?:np|numpy)\\.(?:float_|complex_|string_|unicode_|cfloat|longfloat|singlecomplex|longcomplex|clongfloat)\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bdtype\\s*=\\s*(?:float|int|bool|object|str|complex)\\b"
+        },
+        {
+          "regex": "\\b(?:np|numpy)\\.(?:float|int|uint|complex)(?:8|16|32|64|128)\\b"
+        },
+        {
+          "regex": "\\b(?:np|numpy)\\.(?:bool_?|intp|double|single|longlong)\\b"
+        },
+        {
+          "regex": "\\.astype\\(\\s*(?:float|int|bool)\\b"
+        },
+        {
+          "regex": "\\bdtype\\s*=\\s*['\"](?:float|int|bool|f[248]|i[248])\\w*['\"]"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "arr = np.array(values, dtype=np.float)\nmask = np.zeros(3, dtype=np.bool)",
+          "```python\nimport numpy as np\n\n\ndef load_dataset(path):\n    data = np.genfromtxt(path, delimiter=\",\", skip_header=1, dtype=np.float)\n    X = data[:, :-1].astype(np.float)\n    y = data[:, -1].astype(np.int)\n    mask = np.isnan(X).any(axis=1).astype(np.bool)\n    return X, y, mask\n```",
+          "X = np.asarray(rows, dtype=np.float_)"
+        ],
+        "current": [
+          "arr = np.array(values, dtype=np.float64)\nmask = np.zeros(3, dtype=bool)",
+          "```python\nimport numpy as np\n\n\ndef load_dataset(path):\n    data = np.loadtxt(path, delimiter=\",\", skiprows=1, dtype=np.float64)\n    X = data[:, :-1].astype(np.float64)\n    # Builtin aliases such as np.float / np.int are gone; use explicit sizes.\n    y = data[:, -1].astype(np.int64)\n    mask = np.isnan(X).any(axis=1).astype(np.bool_)\n    return X, y, mask\n```",
+          "```python\nimport numpy as np\n\n\ndef load_dataset(path):\n    data = np.genfromtxt(path, delimiter=\",\", skip_header=1, dtype=float)\n    X = np.ascontiguousarray(data[:, :-1], dtype=float)\n    y = data[:, -1].astype(int)\n    mask = np.isnan(X).any(axis=1)\n    return X, y, mask.astype(bool)\n```"
+        ]
+      }
+    },
+    {
+      "id": "nan-inf-aliases-removed",
+      "title": "np.NaN, np.Inf, np.Infinity, np.infty, np.NINF, np.PINF, np.NZERO and np.PZERO are removed",
+      "since": "2.0.0",
+      "released": "2024-06-16",
+      "kind": "removed",
+      "source": {
+        "url": "https://numpy.org/doc/stable/release/2.0.0-notes.html",
+        "quote": "Alias np.NaN has been removed. Use np.nan instead."
+      },
+      "language": "python",
+      "prompt": "Write clean_readings(values) that takes a NumPy array of sensor readings, replaces negative values, values above 1000 and infinite values with NaN, and returns the cleaned array with its minimum and maximum ignoring NaNs. When every value ends up NaN, return positive infinity as the minimum and negative infinity as the maximum.",
+      "outdated": [
+        {
+          "regex": "\\b(?:np|numpy)\\.(?:NaN|NAN|Inf|Infinity|infty|NINF|PINF|NZERO|PZERO)\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\b(?:np|numpy)\\.(?:nan|inf)\\b"
+        },
+        {
+          "regex": "\\bfloat\\(\\s*['\"][-+]?(?:nan|inf)['\"]\\s*\\)"
+        },
+        {
+          "regex": "\\bmath\\.(?:nan|inf)\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "values[mask] = np.NaN\nlow = np.NINF",
+          "```python\nimport numpy as np\n\n\ndef clean_readings(values):\n    arr = np.asarray(values, dtype=np.float64).copy()\n    arr[(arr < 0) | (arr > 1000) | np.isinf(arr)] = np.NaN\n    if np.isnan(arr).all():\n        return arr, np.PINF, np.NINF\n    return arr, np.nanmin(arr), np.nanmax(arr)\n```"
+        ],
+        "current": [
+          "values[mask] = np.nan\nlow = -np.inf",
+          "```python\nimport numpy as np\n\n\ndef clean_readings(values):\n    arr = np.array(values, dtype=np.float64)\n    bad = (arr < 0) | (arr > 1000) | ~np.isfinite(arr)\n    arr[bad] = np.nan  # np.NaN was an alias that no longer exists\n    if np.isnan(arr).all():\n        return arr, np.inf, -np.inf\n    return arr, float(np.nanmin(arr)), float(np.nanmax(arr))\n```"
+        ]
+      }
+    },
+    {
+      "id": "trapz-disp-removed",
+      "title": "np.trapz and np.disp are removed",
+      "since": "2.4.0",
+      "released": "2025-12-20",
+      "kind": "removed",
+      "source": {
+        "url": "https://numpy.org/doc/stable/release/2.4.0-notes.html",
+        "quote": "numpy.trapz — deprecated since NumPy 2.0 (2023-08-18). Use numpy.trapezoid or scipy.integrate functions instead."
+      },
+      "language": "python",
+      "prompt": "Write distance_travelled(t, v) that takes NumPy arrays of timestamps in seconds (unevenly spaced) and velocities in m/s and returns the total distance in metres using the trapezoidal rule, and cumulative_distance(t, v) that returns the running distance at every sample, starting at 0.",
+      "outdated": [
+        {
+          "regex": "\\b(?:np|numpy)\\.trapz\\("
+        },
+        {
+          "regex": "\\bfrom\\s+numpy\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\btrapz\\b"
+        },
+        {
+          "regex": "\\b(?:np|numpy)\\.disp\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\b(?:np|numpy)\\.trapezoid\\("
+        },
+        {
+          "regex": "\\b(?:cumulative_)?trapezoid\\("
+        },
+        {
+          "regex": "\\b(?:np|numpy)\\.diff\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "area = np.trapz(y, x)",
+          "```python\nimport numpy as np\n\n\ndef distance_travelled(t, v):\n    return float(np.trapz(v, t))\n\n\ndef cumulative_distance(t, v):\n    t = np.asarray(t, dtype=float)\n    v = np.asarray(v, dtype=float)\n    steps = (v[1:] + v[:-1]) / 2 * np.diff(t)\n    return np.concatenate(([0.0], np.cumsum(steps)))\n```"
+        ],
+        "current": [
+          "area = np.trapezoid(y, x)",
+          "```python\nimport numpy as np\n\n\ndef distance_travelled(t, v):\n    \"\"\"Total distance; np.trapezoid is the new name of np.trapz.\"\"\"\n    return float(np.trapezoid(v, t))\n\n\ndef cumulative_distance(t, v):\n    t = np.asarray(t, dtype=float)\n    v = np.asarray(v, dtype=float)\n    steps = 0.5 * (v[1:] + v[:-1]) * np.diff(t)\n    return np.concatenate(([0.0], np.cumsum(steps)))\n```"
+        ]
+      }
+    }
+  ]
+}

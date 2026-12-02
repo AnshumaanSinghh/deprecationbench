@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "library": "airflow",
+  "name": "Apache Airflow",
+  "ecosystem": "pypi",
+  "package": "apache-airflow",
+  "version": "3.4.0",
+  "checked": "2026-11-12",
+  "tasks": [
+    {
+      "id": "schedule-interval-removed",
+      "title": "DAG(schedule_interval=...) and timetable= are replaced by schedule=",
+      "since": "3.0.0",
+      "released": "2025-04-22",
+      "kind": "renamed",
+      "source": {
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/release_notes.html",
+        "quote": "Airflow 3.0 removes the legacy schedule_interval and timetable parameters."
+      },
+      "language": "python",
+      "prompt": "Write dags/daily_sales_etl.py: a DAG with id daily_sales_etl that runs every day at 02:30 (cron), starts on 2025-01-01, does not backfill missed runs, retries each task twice with a 5 minute delay, and has three Python tasks extract -> transform -> load (stub bodies are fine).",
+      "outdated": [
+        {
+          "regex": "\\bschedule_interval\\s*="
+        },
+        {
+          "regex": "[(,]\\s*timetable\\s*="
+        }
+      ],
+      "current": [
+        {
+          "regex": "[(,]\\s*schedule\\s*="
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "with DAG(\"etl\", schedule_interval=\"@daily\", start_date=start) as dag:",
+          "```python\nfrom datetime import datetime, timedelta\n\nfrom airflow import DAG\nfrom airflow.operators.python import PythonOperator\n\n\ndef extract(**context):\n    print(\"extracting\")\n\n\ndef transform(**context):\n    print(\"transforming\")\n\n\ndef load(**context):\n    print(\"loading\")\n\n\ndefault_args = {\"retries\": 2, \"retry_delay\": timedelta(minutes=5)}\n\nwith DAG(\n    dag_id=\"daily_sales_etl\",\n    schedule_interval=\"30 2 * * *\",\n    start_date=datetime(2025, 1, 1),\n    catchup=False,\n    default_args=default_args,\n) as dag:\n    t1 = PythonOperator(task_id=\"extract\", python_callable=extract)\n    t2 = PythonOperator(task_id=\"transform\", python_callable=transform)\n    t3 = PythonOperator(task_id=\"load\", python_callable=load)\n    t1 >> t2 >> t3\n```"
+        ],
+        "current": [
+          "with DAG(\"etl\", schedule=\"@daily\", start_date=start) as dag:",
+          "```python\nfrom datetime import datetime, timedelta\n\nfrom airflow.sdk import dag, task\n\n\n# Airflow 3 takes schedule=; schedule_interval= no longer exists.\n@dag(\n    dag_id=\"daily_sales_etl\",\n    schedule=\"30 2 * * *\",\n    start_date=datetime(2025, 1, 1),\n    catchup=False,\n    default_args={\"retries\": 2, \"retry_delay\": timedelta(minutes=5)},\n)\ndef daily_sales_etl():\n    @task\n    def extract():\n        return [{\"sku\": \"A1\", \"amount\": 10}]\n\n    @task\n    def transform(rows):\n        return [r | {\"amount_cents\": r[\"amount\"] * 100} for r in rows]\n\n    @task\n    def load(rows):\n        print(f\"loading {len(rows)} rows\")\n\n    load(transform(extract()))\n\n\ndaily_sales_etl()\n```"
+        ]
+      }
+    },
+    {
+      "id": "legacy-core-imports-removed",
+      "title": "Deprecated core import paths (bash_operator, python_operator, airflow.contrib...) are removed",
+      "since": "3.0.0",
+      "released": "2025-04-22",
+      "kind": "removed",
+      "source": {
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/release_notes.html",
+        "quote": "Deprecated core imports have been fully removed. Any use of airflow.operators.*, airflow.hooks.*, or similar legacy import paths should be updated to import from their respective providers."
+      },
+      "language": "python",
+      "prompt": "Write dags/file_pipeline.py: an hourly DAG (start 2025-01-01, no catchup) that first uses a BashOperator to download https://example.com/export.csv to /tmp/export.csv with curl, then a PythonOperator that counts the data rows in that file and logs the count, and finally a no-op end marker task.",
+      "outdated": [
+        {
+          "regex": "\\bfrom\\s+airflow\\.operators\\.\\w+\\s+import\\b"
+        },
+        {
+          "regex": "\\bfrom\\s+airflow\\.(?:contrib|hooks)\\."
+        },
+        {
+          "regex": "^[ \\t]*import\\s+airflow\\.operators\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bfrom\\s+airflow\\.providers\\."
+        },
+        {
+          "regex": "@task\\.bash\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from airflow.operators.bash_operator import BashOperator\nfrom airflow.contrib.operators.bigquery_operator import BigQueryOperator",
+          "```python\nimport logging\nfrom datetime import datetime\n\nfrom airflow import DAG\nfrom airflow.operators.bash import BashOperator\nfrom airflow.operators.empty import EmptyOperator\nfrom airflow.operators.python import PythonOperator\n\n\ndef count_rows():\n    with open(\"/tmp/export.csv\") as f:\n        count = sum(1 for _ in f) - 1\n    logging.info(\"export.csv has %d data rows\", count)\n\n\nwith DAG(\n    dag_id=\"file_pipeline\",\n    schedule=\"@hourly\",\n    start_date=datetime(2025, 1, 1),\n    catchup=False,\n) as dag:\n    download = BashOperator(\n        task_id=\"download\",\n        bash_command=\"curl -sSfL https://example.com/export.csv -o /tmp/export.csv\",\n    )\n    count = PythonOperator(task_id=\"count_rows\", python_callable=count_rows)\n    end = EmptyOperator(task_id=\"end\")\n    download >> count >> end\n```",
+          "from airflow.operators.dummy_operator import DummyOperator\nend = DummyOperator(task_id=\"end\")"
+        ],
+        "current": [
+          "from airflow.providers.standard.operators.bash import BashOperator\nfrom airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator",
+          "```python\nimport logging\nfrom datetime import datetime\n\nfrom airflow.providers.standard.operators.bash import BashOperator\nfrom airflow.providers.standard.operators.empty import EmptyOperator\nfrom airflow.providers.standard.operators.python import PythonOperator\nfrom airflow.sdk import DAG\n\nlog = logging.getLogger(__name__)\n\n\ndef count_rows():\n    with open(\"/tmp/export.csv\") as f:\n        count = sum(1 for _ in f) - 1\n    log.info(\"export.csv has %d data rows\", count)\n\n\n# The core operators moved to the standard provider (airflow.operators.* paths are gone).\nwith DAG(\n    dag_id=\"file_pipeline\",\n    schedule=\"@hourly\",\n    start_date=datetime(2025, 1, 1),\n    catchup=False,\n):\n    download = BashOperator(\n        task_id=\"download\",\n        bash_command=\"curl -sSfL https://example.com/export.csv -o /tmp/export.csv\",\n    )\n    count = PythonOperator(task_id=\"count_rows\", python_callable=count_rows)\n    end = EmptyOperator(task_id=\"end\")\n    download >> count >> end\n```"
+        ]
+      }
+    }
+  ]
+}

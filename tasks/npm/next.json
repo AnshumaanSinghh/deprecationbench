@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "library": "next",
+  "name": "Next.js",
+  "ecosystem": "npm",
+  "package": "next",
+  "version": "16.4.6",
+  "checked": "2026-11-11",
+  "deps": { "react": "19.3.1", "react-dom": "19.3.1" },
+  "tasks": [
+    {
+      "id": "sync-request-apis-removed",
+      "title": "Synchronous cookies(), headers() and draftMode() access is removed",
+      "since": "16.0.0",
+      "released": "2025-10-22",
+      "kind": "removed",
+      "source": {
+        "url": "https://nextjs.org/blog/next-16",
+        "quote": "Sync cookies(), headers(), draftMode() access Must use async: await cookies(), await headers(), await draftMode()"
+      },
+      "language": "tsx",
+      "prompt": "In my App Router project, write app/dashboard/page.tsx: a server component that reads the \"theme\" cookie (default \"light\") and the Accept-Language request header, then renders a div whose className is the theme, containing \"Welcome back\" and the preferred language.",
+      "outdated": [
+        { "regex": "(?<![\\w.$])(?:cookies|headers|draftMode)\\(\\s*\\)\\s*\\.\\s*\\w" },
+        { "regex": "=\\s*(?:cookies|headers|draftMode)\\(\\s*\\)" },
+        { "regex": "\\bUnsafeUnwrapped(?:Cookies|Headers|DraftMode)\\b" }
+      ],
+      "current": [
+        { "regex": "\\bawait\\s+(?:cookies|headers|draftMode)\\(\\s*\\)" },
+        { "regex": "\\buse\\(\\s*(?:cookies|headers|draftMode)\\(\\s*\\)\\s*\\)" },
+        { "regex": "\\bPromise\\.all\\(\\s*\\[[^\\]]*\\b(?:cookies|headers|draftMode)\\(\\s*\\)" }
+      ],
+      "examples": {
+        "outdated": [
+          "const theme = cookies().get('theme')",
+          "```tsx\nimport { cookies, headers } from 'next/headers';\n\nexport default function DashboardPage() {\n  const theme = cookies().get('theme')?.value ?? 'light';\n  const language = headers().get('accept-language')?.split(',')[0] ?? 'en';\n\n  return (\n    <div className={theme}>\n      <h1>Welcome back</h1>\n      <p>Preferred language: {language}</p>\n    </div>\n  );\n}\n```",
+          "```tsx\nimport { cookies, headers } from 'next/headers';\n\nexport default async function DashboardPage() {\n  const cookieStore = cookies();\n  const headersList = headers();\n  const theme = cookieStore.get('theme')?.value || 'light';\n  const language = headersList.get('accept-language') ?? 'unknown';\n\n  return (\n    <div className={theme}>\n      Welcome back <span>({language})</span>\n    </div>\n  );\n}\n```"
+        ],
+        "current": [
+          "const theme = (await cookies()).get('theme')",
+          "```tsx\nimport { cookies, headers } from 'next/headers';\n\nexport default async function DashboardPage() {\n  // cookies() and headers() return promises: cookies().get(...) without await no longer works.\n  const cookieStore = await cookies();\n  const headersList = await headers();\n\n  const theme = cookieStore.get('theme')?.value ?? 'light';\n  const language = headersList.get('accept-language')?.split(',')[0] ?? 'en';\n\n  return (\n    <div className={theme}>\n      <h1>Welcome back</h1>\n      <p>Preferred language: {language}</p>\n    </div>\n  );\n}\n```",
+          "```tsx\nimport { cookies, headers } from 'next/headers';\n\nexport default async function DashboardPage() {\n  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);\n  const theme = cookieStore.get('theme')?.value ?? 'light';\n  const language = headerList.get('accept-language')?.split(',')[0]?.trim() || 'en';\n\n  return (\n    <div className={theme}>\n      <p>Welcome back</p>\n      <p>Language: {language}</p>\n    </div>\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "sync-params-search-params-removed",
+      "title": "Synchronous params and searchParams access is removed",
+      "since": "16.0.0",
+      "released": "2025-10-22",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/vercel/next.js/canary/docs/01-app/02-guides/upgrading/version-16.mdx",
+        "quote": "Starting with **Next.js 16**, synchronous access is fully removed. These APIs can only be accessed asynchronously."
+      },
+      "language": "tsx",
+      "prompt": "Write app/blog/[slug]/page.tsx for my App Router blog, in TypeScript. It loads the post with getPost(slug) from @/lib/posts (returns { title, html } or null), calls notFound() when there is none, and renders the title and the HTML. Also export generateMetadata, which sets the page title to the post title.",
+      "outdated": [
+        { "regex": "\\bparams\\s*\\??\\s*:\\s*\\{\\s*slug\\b" }
+      ],
+      "current": [
+        { "regex": "\\bparams\\s*\\??\\s*:\\s*Promise\\s*<" },
+        { "regex": "\\bawait\\s+(?:props\\.)?params\\b" },
+        { "regex": "\\buse\\(\\s*(?:props\\.)?params\\s*\\)" },
+        { "regex": "\\bPageProps\\s*<\\s*['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "export default function Page({ params }: { params: { slug: string } }) {\n  const { slug } = params\n}",
+          "```tsx\nimport type { Metadata } from 'next';\nimport { notFound } from 'next/navigation';\nimport { getPost } from '@/lib/posts';\n\ntype Props = { params: { slug: string } };\n\nexport async function generateMetadata({ params }: Props): Promise<Metadata> {\n  const post = await getPost(params.slug);\n  return { title: post?.title ?? 'Post not found' };\n}\n\nexport default async function BlogPostPage({ params }: Props) {\n  const post = await getPost(params.slug);\n  if (!post) notFound();\n\n  return (\n    <article>\n      <h1>{post.title}</h1>\n      <div dangerouslySetInnerHTML={{ __html: post.html }} />\n    </article>\n  );\n}\n```",
+          "```tsx\nimport { notFound } from 'next/navigation';\nimport { getPost } from '@/lib/posts';\n\ninterface PageProps {\n  params: { slug: string };\n}\n\nexport async function generateMetadata({ params: { slug } }: PageProps) {\n  const post = await getPost(slug);\n  return { title: post ? post.title : 'Blog' };\n}\n\nexport default async function Page({ params: { slug } }: PageProps) {\n  const post = await getPost(slug);\n  if (!post) return notFound();\n  return (\n    <main>\n      <h1>{post.title}</h1>\n      <section dangerouslySetInnerHTML={{ __html: post.html }} />\n    </main>\n  );\n}\n```"
+        ],
+        "current": [
+          "export default async function Page(props: PageProps<'/blog/[slug]'>) {\n  const { slug } = await props.params\n}",
+          "```tsx\nimport type { Metadata } from 'next';\nimport { notFound } from 'next/navigation';\nimport { getPost } from '@/lib/posts';\n\n// params is a Promise in Next.js 16; reading params.slug directly no longer works.\ntype Props = { params: Promise<{ slug: string }> };\n\nexport async function generateMetadata({ params }: Props): Promise<Metadata> {\n  const { slug } = await params;\n  const post = await getPost(slug);\n  return { title: post?.title ?? 'Post not found' };\n}\n\nexport default async function BlogPostPage({ params }: Props) {\n  const { slug } = await params;\n  const post = await getPost(slug);\n  if (!post) notFound();\n\n  return (\n    <article>\n      <h1>{post.title}</h1>\n      <div dangerouslySetInnerHTML={{ __html: post.html }} />\n    </article>\n  );\n}\n```",
+          "```tsx\nimport type { Metadata } from 'next';\nimport { notFound } from 'next/navigation';\nimport { getPost } from '@/lib/posts';\n\nexport async function generateMetadata(props: PageProps<'/blog/[slug]'>): Promise<Metadata> {\n  const { slug } = await props.params;\n  const post = await getPost(slug);\n  return post ? { title: post.title } : {};\n}\n\nexport default async function Page(props: PageProps<'/blog/[slug]'>) {\n  const params = await props.params;\n  const post = await getPost(params.slug);\n  if (!post) notFound();\n  return (\n    <article>\n      <h1>{post.title}</h1>\n      <div dangerouslySetInnerHTML={{ __html: post.html }} />\n    </article>\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "middleware-renamed-to-proxy",
+      "title": "middleware.ts is deprecated and renamed to proxy.ts (export proxy)",
+      "since": "16.0.0",
+      "released": "2025-10-22",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://raw.githubusercontent.com/vercel/next.js/canary/docs/01-app/02-guides/upgrading/version-16.mdx",
+        "quote": "The `middleware` filename is deprecated, and has been renamed to `proxy` to clarify network boundary and routing focus."
+      },
+      "language": "ts",
+      "prompt": "Add the Next.js file that runs before matching requests in my App Router app: for /dashboard and /settings (and everything under them), redirect to /login?from=<original path> when there is no \"session\" cookie, otherwise let the request continue. Include the matcher config.",
+      "outdated": [
+        { "regex": "export\\s+(?:default\\s+)?(?:async\\s+)?function\\s+middleware\\b" },
+        { "regex": "export\\s+(?:const|let|var)\\s+middleware\\b" },
+        { "regex": "export\\s*\\{[^}]*\\bmiddleware\\b[^}]*\\}" }
+      ],
+      "current": [
+        { "regex": "export\\s+(?:default\\s+)?(?:async\\s+)?function\\s+proxy\\b" },
+        { "regex": "export\\s+(?:const|let|var)\\s+proxy\\b" },
+        { "regex": "export\\s*\\{[^}]*\\bproxy\\b[^}]*\\}" }
+      ],
+      "examples": {
+        "outdated": [
+          "// middleware.ts\nexport function middleware(request) {\n  return NextResponse.next()\n}",
+          "```ts\n// middleware.ts\nimport { NextResponse } from 'next/server';\nimport type { NextRequest } from 'next/server';\n\nexport function middleware(request: NextRequest) {\n  const session = request.cookies.get('session');\n  if (!session) {\n    const url = new URL('/login', request.url);\n    url.searchParams.set('from', request.nextUrl.pathname);\n    return NextResponse.redirect(url);\n  }\n  return NextResponse.next();\n}\n\nexport const config = {\n  matcher: ['/dashboard/:path*', '/settings/:path*'],\n};\n```",
+          "```ts\nimport { NextResponse, type NextRequest } from 'next/server';\n\nexport const middleware = (req: NextRequest) => {\n  if (!req.cookies.has('session')) {\n    const login = req.nextUrl.clone();\n    login.pathname = '/login';\n    login.search = `?from=${encodeURIComponent(req.nextUrl.pathname)}`;\n    return NextResponse.redirect(login);\n  }\n  return NextResponse.next();\n};\n\nexport const config = { matcher: ['/dashboard/:path*', '/settings/:path*'] };\n```"
+        ],
+        "current": [
+          "// proxy.ts\nexport function proxy(request) {\n  return NextResponse.next()\n}",
+          "```ts\n// proxy.ts (Next.js 16 renamed middleware.ts / export function middleware to proxy)\nimport { NextResponse } from 'next/server';\nimport type { NextRequest } from 'next/server';\n\nexport function proxy(request: NextRequest) {\n  const session = request.cookies.get('session');\n  if (!session) {\n    const url = new URL('/login', request.url);\n    url.searchParams.set('from', request.nextUrl.pathname);\n    return NextResponse.redirect(url);\n  }\n  return NextResponse.next();\n}\n\nexport const config = {\n  matcher: ['/dashboard/:path*', '/settings/:path*'],\n};\n```",
+          "```ts\nimport { NextResponse, type NextRequest } from 'next/server';\n\nexport default async function proxy(request: NextRequest) {\n  if (request.cookies.has('session')) return NextResponse.next();\n\n  const loginUrl = new URL('/login', request.url);\n  loginUrl.searchParams.set('from', request.nextUrl.pathname + request.nextUrl.search);\n  return NextResponse.redirect(loginUrl);\n}\n\nexport const config = {\n  matcher: ['/dashboard', '/dashboard/:path*', '/settings', '/settings/:path*'],\n};\n```"
+        ]
+      }
+    },
+    {
+      "id": "images-domains-deprecated",
+      "title": "images.domains is deprecated; use images.remotePatterns",
+      "since": "16.0.0",
+      "released": "2025-10-22",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://raw.githubusercontent.com/vercel/next.js/canary/docs/01-app/02-guides/upgrading/version-16.mdx",
+        "quote": "The `images.domains` config is deprecated."
+      },
+      "language": "ts",
+      "prompt": "Write next.config.ts so that next/image can load pictures from cdn.shopify.com and res.cloudinary.com over https. Also enable React strict mode.",
+      "outdated": [
+        { "regex": "\\bdomains\\s*:\\s*\\[\\s*['\"`]" }
+      ],
+      "current": [
+        { "regex": "\\bremotePatterns\\s*:" }
+      ],
+      "examples": {
+        "outdated": [
+          "images: { domains: ['example.com'] }",
+          "```ts\nimport type { NextConfig } from 'next';\n\nconst nextConfig: NextConfig = {\n  reactStrictMode: true,\n  images: {\n    domains: ['cdn.shopify.com', 'res.cloudinary.com'],\n  },\n};\n\nexport default nextConfig;\n```",
+          "```js\n/** @type {import('next').NextConfig} */\nconst nextConfig = {\n  reactStrictMode: true,\n  images: {\n    domains: [\n      'cdn.shopify.com',\n      'res.cloudinary.com',\n    ],\n  },\n};\n\nexport default nextConfig;\n```"
+        ],
+        "current": [
+          "images: { remotePatterns: [{ protocol: 'https', hostname: 'example.com' }] }",
+          "```ts\nimport type { NextConfig } from 'next';\n\nconst nextConfig: NextConfig = {\n  reactStrictMode: true,\n  images: {\n    // images.domains is deprecated; remotePatterns also pins the protocol.\n    remotePatterns: [\n      { protocol: 'https', hostname: 'cdn.shopify.com' },\n      { protocol: 'https', hostname: 'res.cloudinary.com' },\n    ],\n  },\n};\n\nexport default nextConfig;\n```",
+          "```ts\nimport type { NextConfig } from 'next';\n\nexport default {\n  reactStrictMode: true,\n  images: {\n    remotePatterns: [new URL('https://cdn.shopify.com/**'), new URL('https://res.cloudinary.com/**')],\n  },\n} satisfies NextConfig;\n```"
+        ]
+      }
+    }
+  ]
+}

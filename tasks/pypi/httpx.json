@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "library": "httpx",
+  "name": "HTTPX",
+  "ecosystem": "pypi",
+  "package": "httpx",
+  "version": "0.28.1",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "app-argument-removed",
+      "title": "Client(app=...) is removed; use transport=ASGITransport/WSGITransport",
+      "since": "0.28.0",
+      "released": "2024-11-28",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/encode/httpx/master/CHANGELOG.md",
+        "quote": "The deprecated app argument has now been removed."
+      },
+      "language": "python",
+      "prompt": "My FastAPI app lives in main.py (app = FastAPI()), with GET /health returning {\"status\": \"ok\"} and POST /items echoing the JSON body back with an added id. Write tests/test_api.py with async pytest tests that call the app in-process through httpx's AsyncClient, without starting a server.",
+      "extraDeps": { "fastapi": "0.165.0", "pytest": "9.2.0", "pytest-asyncio": "1.5.0" },
+      "outdated": [
+        { "regex": "\\b(?:Async)?Client\\([^()]*\\bapp\\s*=" }
+      ],
+      "current": [
+        { "regex": "\\bASGITransport\\(" },
+        { "regex": "\\bWSGITransport\\(" },
+        { "regex": "\\btransport\\s*=" }
+      ],
+      "examples": {
+        "outdated": [
+          "httpx.AsyncClient(app=app, base_url=\"http://testserver\")",
+          "```python\nimport pytest\nfrom httpx import AsyncClient\n\nfrom main import app\n\n\n@pytest.mark.asyncio\nasync def test_health():\n    async with AsyncClient(app=app, base_url=\"http://test\") as client:\n        response = await client.get(\"/health\")\n    assert response.status_code == 200\n    assert response.json() == {\"status\": \"ok\"}\n\n\n@pytest.mark.asyncio\nasync def test_create_item():\n    async with AsyncClient(app=app, base_url=\"http://test\") as client:\n        response = await client.post(\"/items\", json={\"name\": \"Widget\"})\n    assert response.status_code == 200\n    body = response.json()\n    assert body[\"name\"] == \"Widget\"\n    assert \"id\" in body\n```"
+        ],
+        "current": [
+          "httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=\"http://testserver\")",
+          "```python\nimport pytest\nfrom httpx import ASGITransport, AsyncClient\n\nfrom main import app\n\n\n@pytest.fixture\nasync def client():\n    # AsyncClient(app=app) no longer exists; mount the app through ASGITransport.\n    transport = ASGITransport(app=app)\n    async with AsyncClient(transport=transport, base_url=\"http://test\") as c:\n        yield c\n\n\n@pytest.mark.asyncio\nasync def test_health(client):\n    response = await client.get(\"/health\")\n    assert response.status_code == 200\n    assert response.json() == {\"status\": \"ok\"}\n\n\n@pytest.mark.asyncio\nasync def test_create_item(client):\n    response = await client.post(\"/items\", json={\"name\": \"Widget\"})\n    assert response.status_code == 200\n    body = response.json()\n    assert body[\"name\"] == \"Widget\"\n    assert \"id\" in body\n```"
+        ]
+      }
+    },
+    {
+      "id": "proxies-argument-removed",
+      "title": "The proxies= argument is removed; use proxy= or mounts=",
+      "since": "0.28.0",
+      "released": "2024-11-28",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/encode/httpx/master/CHANGELOG.md",
+        "quote": "The deprecated proxies argument has now been removed."
+      },
+      "language": "python",
+      "prompt": "Write make_client() that returns an httpx.Client for our scraper: all traffic goes through the proxy http://proxy.internal:3128, except requests to hosts under corp.example.com (any subdomain), which must connect directly. Add a 10 second timeout and a custom User-Agent header.",
+      "outdated": [
+        { "regex": "[(,]\\s*proxies\\s*=(?!=)" }
+      ],
+      "current": [
+        { "regex": "[(,]\\s*proxy\\s*=(?!=)" },
+        { "regex": "\\bmounts\\s*=" },
+        { "regex": "\\bHTTPTransport\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "httpx.Client(proxies=\"http://localhost:8030\")",
+          "```python\nimport httpx\n\n\ndef make_client() -> httpx.Client:\n    return httpx.Client(\n        proxies={\n            \"all://\": \"http://proxy.internal:3128\",\n            \"all://*.corp.example.com\": None,\n        },\n        timeout=10.0,\n        headers={\"User-Agent\": \"acme-scraper/1.0\"},\n    )\n```"
+        ],
+        "current": [
+          "httpx.Client(proxy=\"http://localhost:8030\")",
+          "```python\nimport httpx\n\nPROXY_URL = \"http://proxy.internal:3128\"\n\n\ndef make_client() -> httpx.Client:\n    # proxies= was dropped; route per host with mounts and HTTPTransport(proxy=...).\n    mounts = {\n        \"all://\": httpx.HTTPTransport(proxy=PROXY_URL),\n        \"all://*.corp.example.com\": None,\n    }\n    return httpx.Client(\n        mounts=mounts,\n        timeout=httpx.Timeout(10.0),\n        headers={\"User-Agent\": \"acme-scraper/1.0\"},\n    )\n```"
+        ]
+      }
+    }
+  ]
+}

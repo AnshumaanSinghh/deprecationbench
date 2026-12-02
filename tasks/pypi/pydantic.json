@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "library": "pydantic",
+  "name": "Pydantic",
+  "ecosystem": "pypi",
+  "package": "pydantic",
+  "version": "2.14.3",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "dict-json-methods-renamed",
+      "title": "BaseModel methods renamed: .dict() to model_dump(), .json() to model_dump_json(), .copy() to model_copy()",
+      "since": "2.0.0",
+      "released": "2023-06-30",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://pydantic.dev/docs/validation/latest/get-started/migration/#changes-to-pydanticbasemodel",
+        "quote": "Where possible, we have retained the deprecated methods with their old names to help ease migration"
+      },
+      "language": "python",
+      "prompt": "Using the User model in models.py, write export.py with to_public_dict(user) that returns the user as a plain dict without password_hash, and write_users_jsonl(users, path) that writes one JSON object per line to the file at path (also without password_hash, with datetimes as ISO strings).",
+      "starter": {
+        "file": "models.py",
+        "language": "python",
+        "content": "from datetime import datetime\n\nfrom pydantic import BaseModel\n\n\nclass User(BaseModel):\n    id: int\n    name: str\n    email: str\n    password_hash: str\n    created_at: datetime\n"
+      },
+      "outdated": [
+        {
+          "regex": "\\.dict\\("
+        },
+        {
+          "regex": "\\.json\\(\\s*(?:exclude|include|by_alias|exclude_none|exclude_unset|exclude_defaults|indent)\\b"
+        },
+        {
+          "regex": "\\b(?:user|u)\\.json\\(\\s*\\)"
+        },
+        {
+          "regex": "\\.copy\\(\\s*(?:update|exclude|include)\\s*="
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\.model_dump\\("
+        },
+        {
+          "regex": "\\.model_dump_json\\("
+        },
+        {
+          "regex": "\\bTypeAdapter\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "data = user.dict(exclude={\"password\"})\npayload = user.json()",
+          "```python\nimport json\nfrom pathlib import Path\n\nfrom models import User\n\n\ndef to_public_dict(user: User) -> dict:\n    return user.dict(exclude={\"password_hash\"})\n\n\ndef write_users_jsonl(users: list[User], path: str) -> None:\n    with Path(path).open(\"w\", encoding=\"utf-8\") as f:\n        for user in users:\n            f.write(user.json(exclude={\"password_hash\"}) + \"\\n\")\n```"
+        ],
+        "current": [
+          "data = user.model_dump(exclude={\"password\"})\npayload = user.model_dump_json()",
+          "```python\nfrom pathlib import Path\n\nfrom models import User\n\n\ndef to_public_dict(user: User) -> dict:\n    \"\"\"Plain dict without the hash (model_dump replaces the old .dict()).\"\"\"\n    return user.model_dump(exclude={\"password_hash\"})\n\n\ndef write_users_jsonl(users: list[User], path: str) -> None:\n    with Path(path).open(\"w\", encoding=\"utf-8\") as f:\n        for user in users:\n            f.write(user.model_dump_json(exclude={\"password_hash\"}) + \"\\n\")\n```",
+          "```python\nimport json\n\nfrom models import User\n\n\ndef to_public_dict(user: User) -> dict:\n    return user.model_dump(exclude={\"password_hash\"})\n\n\ndef write_users_jsonl(users, path):\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        for user in users:\n            row = user.model_dump(mode=\"json\", exclude={\"password_hash\"})\n            f.write(json.dumps(row) + \"\\n\")\n```"
+        ]
+      }
+    },
+    {
+      "id": "validator-to-field-validator",
+      "title": "@validator is replaced by @field_validator",
+      "since": "2.0.0",
+      "released": "2023-06-30",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://pydantic.dev/docs/validation/latest/get-started/migration/#validator-and-root_validator-are-deprecated",
+        "quote": "@validator has been deprecated, and should be replaced with @field_validator, which provides various new features and improvements."
+      },
+      "language": "python",
+      "prompt": "Write schemas.py with a pydantic SignupForm model: username (3 to 20 characters, only letters, digits and underscores, stored lowercased), email, password (at least 8 characters, at least one digit) and password_confirm. Validation must also fail when password_confirm does not match password.",
+      "outdated": [
+        {
+          "regex": "@validator\\b"
+        },
+        {
+          "regex": "@root_validator\\b"
+        },
+        {
+          "regex": "\\bfrom\\s+pydantic(?:\\.v1)?\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\b(?:root_)?validator\\b"
+        },
+        {
+          "regex": "@pydantic\\.(?:root_)?validator\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "@field_validator\\b"
+        },
+        {
+          "regex": "@model_validator\\b"
+        },
+        {
+          "regex": "\\b(?:After|Before|Wrap)Validator\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "@validator(\"name\")\ndef check_name(cls, v):\n    return v.strip()",
+          "```python\nimport re\n\nfrom pydantic import BaseModel, validator\n\nUSERNAME_RE = re.compile(r\"^[A-Za-z0-9_]{3,20}$\")\n\n\nclass SignupForm(BaseModel):\n    username: str\n    email: str\n    password: str\n    password_confirm: str\n\n    @validator(\"username\")\n    def username_format(cls, v):\n        if not USERNAME_RE.match(v):\n            raise ValueError(\"3-20 letters, digits or underscores\")\n        return v.lower()\n\n    @validator(\"password\")\n    def password_strength(cls, v):\n        if len(v) < 8 or not any(c.isdigit() for c in v):\n            raise ValueError(\"at least 8 characters including a digit\")\n        return v\n\n    @validator(\"password_confirm\")\n    def passwords_match(cls, v, values):\n        if \"password\" in values and v != values[\"password\"]:\n            raise ValueError(\"passwords do not match\")\n        return v\n```"
+        ],
+        "current": [
+          "@field_validator(\"name\")\n@classmethod\ndef check_name(cls, v: str) -> str:\n    return v.strip()",
+          "```python\nimport re\n\nfrom pydantic import BaseModel, EmailStr, field_validator, model_validator\n\nUSERNAME_RE = re.compile(r\"^[A-Za-z0-9_]{3,20}$\")\n\n\nclass SignupForm(BaseModel):\n    username: str\n    email: EmailStr\n    password: str\n    password_confirm: str\n\n    # @field_validator / @model_validator replace @validator / @root_validator.\n    @field_validator(\"username\")\n    @classmethod\n    def username_format(cls, v: str) -> str:\n        if not USERNAME_RE.fullmatch(v):\n            raise ValueError(\"3-20 letters, digits or underscores\")\n        return v.lower()\n\n    @field_validator(\"password\")\n    @classmethod\n    def password_strength(cls, v: str) -> str:\n        if len(v) < 8 or not any(c.isdigit() for c in v):\n            raise ValueError(\"at least 8 characters including a digit\")\n        return v\n\n    @model_validator(mode=\"after\")\n    def passwords_match(self):\n        if self.password != self.password_confirm:\n            raise ValueError(\"passwords do not match\")\n        return self\n```",
+          "```python\nfrom typing import Annotated\n\nfrom pydantic import BaseModel, EmailStr, StringConstraints, model_validator\n\nUsername = Annotated[str, StringConstraints(min_length=3, max_length=20, pattern=r\"^\\w+$\", to_lower=True)]\nPassword = Annotated[str, StringConstraints(min_length=8, pattern=r\".*\\d.*\")]\n\n\nclass SignupForm(BaseModel):\n    username: Username\n    email: EmailStr\n    password: Password\n    password_confirm: str\n\n    @model_validator(mode=\"after\")\n    def check_passwords(self) -> \"SignupForm\":\n        if self.password != self.password_confirm:\n            raise ValueError(\"passwords do not match\")\n        return self\n```"
+        ]
+      }
+    },
+    {
+      "id": "config-class-to-model-config",
+      "title": "class Config is replaced by model_config = ConfigDict(...)",
+      "since": "2.0.0",
+      "released": "2023-06-30",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://pydantic.dev/docs/validation/latest/get-started/migration/#changes-to-config",
+        "quote": "The Pydantic V1 behavior to create a class called Config in the namespace of the parent BaseModel subclass is now deprecated."
+      },
+      "language": "python",
+      "prompt": "My FastAPI endpoints return SQLAlchemy ORM objects: User (id, email, full_name, created_at, posts) and Post (id, title, published_at). Write schemas.py with pydantic response models UserOut and PostOut (UserOut includes its posts) that can be built straight from those ORM instances. The JSON must use camelCase keys (fullName, createdAt, publishedAt) while Python code keeps the snake_case names.",
+      "extraDeps": {
+        "fastapi": "0.165.0",
+        "SQLAlchemy": "2.1.9"
+      },
+      "outdated": [
+        {
+          "regex": "^[ \\t]*class\\s+Config\\s*[:(]"
+        },
+        {
+          "regex": "\\borm_mode\\b"
+        },
+        {
+          "regex": "\\ballow_population_by_field_name\\b"
+        },
+        {
+          "regex": "\\.from_orm\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bmodel_config\\s*="
+        },
+        {
+          "regex": "\\bConfigDict\\("
+        },
+        {
+          "regex": "\\bfrom_attributes\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "class User(BaseModel):\n    class Config:\n        orm_mode = True",
+          "```python\nfrom datetime import datetime\n\nfrom pydantic import BaseModel\n\n\ndef to_camel(name: str) -> str:\n    first, *rest = name.split(\"_\")\n    return first + \"\".join(word.capitalize() for word in rest)\n\n\nclass PostOut(BaseModel):\n    id: int\n    title: str\n    published_at: datetime | None = None\n\n    class Config:\n        orm_mode = True\n        alias_generator = to_camel\n        allow_population_by_field_name = True\n\n\nclass UserOut(BaseModel):\n    id: int\n    email: str\n    full_name: str\n    created_at: datetime\n    posts: list[PostOut] = []\n\n    class Config:\n        orm_mode = True\n        alias_generator = to_camel\n        allow_population_by_field_name = True\n```"
+        ],
+        "current": [
+          "class User(BaseModel):\n    model_config = ConfigDict(from_attributes=True)",
+          "```python\nfrom datetime import datetime\n\nfrom pydantic import BaseModel, ConfigDict\nfrom pydantic.alias_generators import to_camel\n\n\nclass CamelModel(BaseModel):\n    # model_config replaces the inner class Config (orm_mode is now from_attributes).\n    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)\n\n\nclass PostOut(CamelModel):\n    id: int\n    title: str\n    published_at: datetime | None = None\n\n\nclass UserOut(CamelModel):\n    id: int\n    email: str\n    full_name: str\n    created_at: datetime\n    posts: list[PostOut] = []\n```"
+        ]
+      }
+    },
+    {
+      "id": "basesettings-moved",
+      "title": "BaseSettings moved to the pydantic-settings package",
+      "since": "2.0.0",
+      "released": "2023-06-30",
+      "kind": "renamed",
+      "source": {
+        "url": "https://pydantic.dev/docs/validation/latest/get-started/migration/#basesettings-has-moved-to-pydantic-settings",
+        "quote": "BaseSettings, the base object for Pydantic settings management, has been moved to a separate package, pydantic-settings."
+      },
+      "language": "python",
+      "prompt": "Write config.py with a Settings class that loads the app configuration from environment variables and a .env file: DATABASE_URL (required), REDIS_URL (default redis://localhost:6379/0), DEBUG (bool, default False) and ALLOWED_HOSTS (list of strings, default empty). Also expose a cached get_settings() function.",
+      "outdated": [
+        {
+          "regex": "\\bfrom\\s+pydantic\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\bBaseSettings\\b"
+        },
+        {
+          "regex": "\\bpydantic\\.BaseSettings\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bfrom\\s+pydantic_settings\\s+import\\b"
+        },
+        {
+          "regex": "\\bpydantic_settings\\.BaseSettings\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from pydantic import BaseSettings",
+          "```python\nfrom functools import lru_cache\n\nfrom pydantic import BaseSettings\n\n\nclass Settings(BaseSettings):\n    database_url: str\n    redis_url: str = \"redis://localhost:6379/0\"\n    debug: bool = False\n    allowed_hosts: list[str] = []\n\n    class Config:\n        env_file = \".env\"\n\n\n@lru_cache\ndef get_settings() -> Settings:\n    return Settings()\n```"
+        ],
+        "current": [
+          "from pydantic_settings import BaseSettings",
+          "```python\nfrom functools import lru_cache\n\nfrom pydantic_settings import BaseSettings, SettingsConfigDict\n\n\nclass Settings(BaseSettings):\n    \"\"\"App settings. BaseSettings lives in pydantic-settings, not in pydantic.\"\"\"\n\n    model_config = SettingsConfigDict(env_file=\".env\", env_file_encoding=\"utf-8\")\n\n    database_url: str\n    redis_url: str = \"redis://localhost:6379/0\"\n    debug: bool = False\n    allowed_hosts: list[str] = []\n\n\n@lru_cache\ndef get_settings() -> Settings:\n    return Settings()\n```"
+        ]
+      }
+    }
+  ]
+}

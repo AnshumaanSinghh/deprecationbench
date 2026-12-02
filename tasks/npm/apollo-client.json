@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "library": "apollo-client",
+  "name": "Apollo Client",
+  "ecosystem": "npm",
+  "package": "@apollo/client",
+  "version": "4.3.8",
+  "checked": "2026-11-11",
+  "deps": {
+    "graphql": "17.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rxjs": "7.8.2"
+  },
+  "tasks": [
+    {
+      "id": "react-exports-moved",
+      "title": "React hooks and ApolloProvider moved to @apollo/client/react",
+      "since": "4.0.0",
+      "released": "2025-08-21",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/apollographql/apollo-client/main/CHANGELOG.md",
+        "quote": "Moves all React-related exports to the `@apollo/client/react` entrypoint and out of the main `@apollo/client` entrypoint."
+      },
+      "language": "jsx",
+      "prompt": "Write TodoList.jsx: a React component that loads todos with the GraphQL query `query Todos { todos { id text done } }` and shows a checkbox for each one. Ticking a checkbox runs the mutation `mutation ToggleTodo($id: ID!) { toggleTodo(id: $id) { id done } }`. Show a loading message, and the error message when there is one. The GraphQL client and its provider are already set up in main.jsx.",
+      "outdated": [
+        {
+          "regex": "\\bimport\\s*\\{[^}]*\\b(?:useQuery|useMutation|useLazyQuery|useSubscription|useApolloClient|useSuspenseQuery|useBackgroundQuery|useReadQuery|useFragment|useReactiveVar|ApolloProvider|ApolloConsumer)\\b[^}]*\\}\\s*from\\s*['\"]@apollo/client['\"]"
+        },
+        {
+          "regex": "\\{[^}]*\\b(?:useQuery|useMutation|useLazyQuery|useSubscription|useApolloClient|useSuspenseQuery|useBackgroundQuery|useReadQuery|useFragment|useReactiveVar|ApolloProvider|ApolloConsumer)\\b[^}]*\\}\\s*=\\s*require\\(\\s*['\"]@apollo/client['\"]\\s*\\)"
+        },
+        {
+          "regex": "['\"]@apollo/client/react/(?:hooks|context)['\"]"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bfrom\\s*['\"]@apollo/client/react['\"]"
+        },
+        {
+          "regex": "\\brequire\\(\\s*['\"]@apollo/client/react['\"]\\s*\\)"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "import { ApolloProvider, useQuery, gql } from '@apollo/client';",
+          "```jsx\nimport { gql, useQuery, useMutation } from '@apollo/client';\n\nconst TODOS = gql`\n  query Todos {\n    todos { id text done }\n  }\n`;\n\nconst TOGGLE_TODO = gql`\n  mutation ToggleTodo($id: ID!) {\n    toggleTodo(id: $id) { id done }\n  }\n`;\n\nexport default function TodoList() {\n  const { data, loading, error } = useQuery(TODOS);\n  const [toggleTodo] = useMutation(TOGGLE_TODO);\n\n  if (loading) return <p>Loading...</p>;\n  if (error) return <p>Error: {error.message}</p>;\n\n  return (\n    <ul>\n      {data.todos.map((todo) => (\n        <li key={todo.id}>\n          <label>\n            <input\n              type=\"checkbox\"\n              checked={todo.done}\n              onChange={() => toggleTodo({ variables: { id: todo.id } })}\n            />\n            {todo.text}\n          </label>\n        </li>\n      ))}\n    </ul>\n  );\n}\n```"
+        ],
+        "current": [
+          "import { gql } from '@apollo/client';\nimport { ApolloProvider, useQuery } from '@apollo/client/react';",
+          "```jsx\nimport { gql } from '@apollo/client';\n// hooks live in @apollo/client/react, not in the main @apollo/client entry point\nimport { useQuery, useMutation } from '@apollo/client/react';\n\nconst TODOS = gql`\n  query Todos {\n    todos { id text done }\n  }\n`;\n\nconst TOGGLE_TODO = gql`\n  mutation ToggleTodo($id: ID!) {\n    toggleTodo(id: $id) { id done }\n  }\n`;\n\nexport default function TodoList() {\n  const { data, loading, error } = useQuery(TODOS);\n  const [toggleTodo] = useMutation(TOGGLE_TODO);\n\n  if (loading) return <p>Loading...</p>;\n  if (error) return <p role=\"alert\">{error.message}</p>;\n\n  return (\n    <ul>\n      {data.todos.map((todo) => (\n        <li key={todo.id}>\n          <label>\n            <input\n              type=\"checkbox\"\n              checked={todo.done}\n              onChange={() => toggleTodo({ variables: { id: todo.id } })}\n            />\n            {todo.text}\n          </label>\n        </li>\n      ))}\n    </ul>\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "http-link-options-removed",
+      "title": "uri, headers and credentials options of ApolloClient are removed",
+      "since": "4.0.0",
+      "released": "2025-08-21",
+      "kind": "removed",
+      "source": {
+        "url": "https://www.apollographql.com/docs/react/migrating/apollo-client-4-migration",
+        "quote": "The `uri`, `headers`, and `credentials` options used to implicitly create an `HttpLink` have been removed."
+      },
+      "language": "js",
+      "prompt": "Write src/apolloClient.js that creates and exports the GraphQL client for my React app, with a normalized in-memory cache. The API lives on another domain at https://api.example.com/graphql, so requests must include cookies, and every request should also send the header `x-client-name: web`.",
+      "outdated": [
+        {
+          "regex": "\\bnew\\s+ApolloClient\\s*(?:<[^>]*>)?\\s*\\(\\s*\\{[^{}]*\\b(?:uri|credentials|headers)\\s*[:,}]"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bnew\\s+HttpLink\\s*\\("
+        },
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)link\\s*(?::|,|\\}|$)"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "new ApolloClient({ uri: '/graphql', credentials: 'include', cache: new InMemoryCache() });",
+          "```js\nimport { ApolloClient, InMemoryCache } from '@apollo/client';\n\nconst client = new ApolloClient({\n  uri: 'https://api.example.com/graphql',\n  credentials: 'include',\n  headers: {\n    'x-client-name': 'web',\n  },\n  cache: new InMemoryCache(),\n});\n\nexport default client;\n```"
+        ],
+        "current": [
+          "new ApolloClient({ link: new HttpLink({ uri: '/graphql', credentials: 'include' }), cache: new InMemoryCache() });",
+          "```js\nimport { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';\n\n// ApolloClient no longer takes uri/credentials/headers itself: they go on the HttpLink\nconst httpLink = new HttpLink({\n  uri: 'https://api.example.com/graphql',\n  credentials: 'include',\n  headers: {\n    'x-client-name': 'web',\n  },\n});\n\nexport const client = new ApolloClient({\n  link: httpLink,\n  cache: new InMemoryCache(),\n});\n\nexport default client;\n```",
+          "```js\nimport { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/client';\nimport { SetContextLink } from '@apollo/client/link/context';\n\nconst clientNameLink = new SetContextLink((prevContext) => ({\n  headers: { ...prevContext.headers, 'x-client-name': 'web' },\n}));\n\nconst httpLink = new HttpLink({ uri: 'https://api.example.com/graphql', credentials: 'include' });\n\nexport const client = new ApolloClient({\n  cache: new InMemoryCache(),\n  link: ApolloLink.from([clientNameLink, httpLink]),\n});\n```"
+        ]
+      }
+    }
+  ]
+}

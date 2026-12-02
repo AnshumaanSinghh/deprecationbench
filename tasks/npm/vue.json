@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "library": "vue",
+  "name": "Vue",
+  "ecosystem": "npm",
+  "package": "vue",
+  "version": "3.5.45",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "new-vue-to-create-app",
+      "title": "new Vue() and the global Vue object are replaced by createApp() and the app instance",
+      "since": "3.0.0",
+      "released": "2020-09-18",
+      "kind": "changed",
+      "source": {
+        "url": "https://v3-migration.vuejs.org/breaking-changes/global-api",
+        "quote": "An app instance exposes a subset of the Vue 2 global APIs. The rule of thumb is any APIs that globally mutate Vue's behavior are now moved to the app instance."
+      },
+      "language": "js",
+      "prompt": "Write src/main.js: start my app from the root component in ./App.vue on the #app element, install the router exported from ./router/index.js, register ./components/BaseButton.vue globally as BaseButton, and add a global $formatPrice(cents) helper that any component template can call (it returns a string like \"$12.50\").",
+      "extraDeps": {
+        "vue-router": "5.6.0"
+      },
+      "outdated": [
+        {
+          "regex": "\\bnew\\s+Vue\\s*\\("
+        },
+        {
+          "regex": "\\bVue\\.(?:use|component|directive|mixin|filter|prototype|config|extend)\\b"
+        },
+        {
+          "regex": "import\\s+Vue\\s+from\\s*['\"]vue['\"]"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bcreate(?:SSR)?App\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "import Vue from 'vue'\nVue.use(router)\nnew Vue({ render: h => h(App) }).$mount('#app')",
+          "```js\nimport Vue from 'vue';\nimport App from './App.vue';\nimport router from './router/index.js';\nimport BaseButton from './components/BaseButton.vue';\n\nVue.component('BaseButton', BaseButton);\n\nVue.prototype.$formatPrice = (cents) => `$${(cents / 100).toFixed(2)}`;\n\nnew Vue({\n  router,\n  render: (h) => h(App),\n}).$mount('#app');\n```"
+        ],
+        "current": [
+          "import { createApp } from 'vue'\nconst app = createApp(App)\napp.use(router)\napp.mount('#app')",
+          "```js\nimport { createApp } from 'vue';\nimport App from './App.vue';\nimport router from './router/index.js';\nimport BaseButton from './components/BaseButton.vue';\n\nconst app = createApp(App);\n\napp.use(router);\napp.component('BaseButton', BaseButton);\n// Vue.prototype does not exist in Vue 3; app-wide helpers go on globalProperties.\napp.config.globalProperties.$formatPrice = (cents) =>\n  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);\n\napp.mount('#app');\n```",
+          "```js\nimport { createApp } from 'vue';\nimport App from './App.vue';\nimport router from './router/index.js';\nimport BaseButton from './components/BaseButton.vue';\n\ncreateApp(App)\n  .use(router)\n  .component('BaseButton', BaseButton)\n  .use({\n    install(app) {\n      app.config.globalProperties.$formatPrice = (cents) => '$' + (cents / 100).toFixed(2);\n    },\n  })\n  .mount('#app');\n```"
+        ]
+      }
+    },
+    {
+      "id": "v-model-model-value",
+      "title": "v-model on components uses modelValue and update:modelValue; the model option is removed",
+      "since": "3.0.0",
+      "released": "2020-09-18",
+      "kind": "changed",
+      "source": {
+        "url": "https://v3-migration.vuejs.org/breaking-changes/v-model",
+        "quote": "In 3.x v-model on the custom component is an equivalent of passing a modelValue prop and emitting an update:modelValue event:"
+      },
+      "language": "vue",
+      "prompt": "Write SearchInput.vue, a reusable component a parent uses as <SearchInput v-model=\"query\" />. It renders a text input plus a clear button: typing updates the parent's query, and the clear button sets it back to an empty string.",
+      "outdated": [
+        {
+          "regex": "\\bemit\\(\\s*['\"]input['\"]"
+        },
+        {
+          "regex": "\\bmodel\\s*:\\s*\\{\\s*prop\\s*:"
+        },
+        {
+          "regex": "\\bprops\\s*:\\s*\\[\\s*['\"]value['\"]"
+        },
+        {
+          "regex": "\\bprops\\s*:\\s*\\{\\s*value\\s*:"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bupdate:modelValue\\b"
+        },
+        {
+          "regex": "\\bdefineModel\\s*[<(]"
+        },
+        {
+          "regex": "\\bmodelValue\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "props: { value: String },\nthis.$emit('input', title)",
+          "```vue\n<template>\n  <div class=\"search-input\">\n    <input\n      type=\"text\"\n      :value=\"value\"\n      placeholder=\"Search…\"\n      @input=\"$emit('input', $event.target.value)\"\n    />\n    <button v-if=\"value\" type=\"button\" @click=\"$emit('input', '')\">Clear</button>\n  </div>\n</template>\n\n<script>\nexport default {\n  name: 'SearchInput',\n  props: {\n    value: { type: String, default: '' },\n  },\n};\n</script>\n```",
+          "```vue\n<script setup>\nconst props = defineProps({ value: { type: String, default: '' } });\nconst emit = defineEmits(['input']);\n</script>\n\n<template>\n  <div class=\"search\">\n    <input type=\"search\" :value=\"props.value\" @input=\"emit('input', $event.target.value)\" />\n    <button type=\"button\" :disabled=\"!props.value\" @click=\"emit('input', '')\">×</button>\n  </div>\n</template>\n```"
+        ],
+        "current": [
+          "props: { modelValue: String },\nemits: ['update:modelValue'],\nthis.$emit('update:modelValue', title)",
+          "```vue\n<script setup>\n// defineModel() declares the v-model binding (the Vue 2 value prop / input event pair is gone).\nconst query = defineModel({ type: String, default: '' });\n</script>\n\n<template>\n  <div class=\"search-input\">\n    <input v-model=\"query\" type=\"text\" placeholder=\"Search…\" />\n    <button v-if=\"query\" type=\"button\" @click=\"query = ''\">Clear</button>\n  </div>\n</template>\n```",
+          "```vue\n<template>\n  <div class=\"search-input\">\n    <input\n      type=\"text\"\n      :value=\"modelValue\"\n      @input=\"$emit('update:modelValue', $event.target.value)\"\n    />\n    <button type=\"button\" @click=\"$emit('update:modelValue', '')\">Clear</button>\n  </div>\n</template>\n\n<script>\nexport default {\n  props: { modelValue: { type: String, default: '' } },\n  emits: ['update:modelValue'],\n};\n</script>\n```"
+        ]
+      }
+    },
+    {
+      "id": "destroyed-hooks-renamed",
+      "title": "beforeDestroy and destroyed are renamed to beforeUnmount and unmounted",
+      "since": "3.0.0",
+      "released": "2020-09-18",
+      "kind": "renamed",
+      "source": {
+        "url": "https://v3-migration.vuejs.org/breaking-changes/",
+        "quote": "The destroyed lifecycle option has been renamed to unmounted"
+      },
+      "language": "vue",
+      "prompt": "Write WindowSize.vue with the Options API (data, computed, methods and lifecycle hooks; no setup). It shows the window's current width and height and says \"mobile\" when the width is under 768px, otherwise \"desktop\". It starts listening to window resize events when it appears and must stop listening when it is taken off the page.",
+      "outdated": [
+        {
+          "regex": "\\bbeforeDestroy\\s*(?:\\(|:)"
+        },
+        {
+          "regex": "^[ \\t]*(?:async\\s+)?destroyed\\s*(?:\\(|:)"
+        },
+        {
+          "regex": "@hook:(?:beforeDestroy|destroyed)\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "^[ \\t]*(?:async\\s+)?(?:beforeUnmount|unmounted)\\s*(?:\\(|:)"
+        },
+        {
+          "regex": "\\bon(?:BeforeUnmount|Unmounted)\\s*\\("
+        },
+        {
+          "regex": "\\bonScopeDispose\\s*\\("
+        },
+        {
+          "regex": "\\buseEventListener\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "beforeDestroy() { window.removeEventListener('resize', this.onResize) }",
+          "```vue\n<template>\n  <div class=\"window-size\">\n    <p>{{ width }} × {{ height }}</p>\n    <p>Layout: {{ layout }}</p>\n  </div>\n</template>\n\n<script>\nexport default {\n  name: 'WindowSize',\n  data() {\n    return { width: window.innerWidth, height: window.innerHeight };\n  },\n  computed: {\n    layout() {\n      return this.width < 768 ? 'mobile' : 'desktop';\n    },\n  },\n  methods: {\n    onResize() {\n      this.width = window.innerWidth;\n      this.height = window.innerHeight;\n    },\n  },\n  mounted() {\n    window.addEventListener('resize', this.onResize);\n  },\n  beforeDestroy() {\n    window.removeEventListener('resize', this.onResize);\n  },\n};\n</script>\n```",
+          "```vue\n<script>\nexport default {\n  data: () => ({ width: 0, height: 0 }),\n  computed: { isMobile() { return this.width < 768; } },\n  methods: {\n    update() { this.width = window.innerWidth; this.height = window.innerHeight; },\n  },\n  created() { this.update(); window.addEventListener('resize', this.update); },\n  destroyed() { window.removeEventListener('resize', this.update); },\n};\n</script>\n\n<template>\n  <span>{{ width }}×{{ height }} ({{ isMobile ? 'mobile' : 'desktop' }})</span>\n</template>\n```"
+        ],
+        "current": [
+          "beforeUnmount() { window.removeEventListener('resize', this.onResize) }",
+          "```vue\n<template>\n  <div class=\"window-size\">\n    <p>{{ width }} × {{ height }}</p>\n    <p>Layout: {{ layout }}</p>\n  </div>\n</template>\n\n<script>\nexport default {\n  name: 'WindowSize',\n  data() {\n    return { width: window.innerWidth, height: window.innerHeight };\n  },\n  computed: {\n    layout() {\n      return this.width < 768 ? 'mobile' : 'desktop';\n    },\n  },\n  methods: {\n    onResize() {\n      this.width = window.innerWidth;\n      this.height = window.innerHeight;\n    },\n  },\n  mounted() {\n    window.addEventListener('resize', this.onResize);\n  },\n  // Vue 3 never calls beforeDestroy()/destroyed(); the hook is unmounted().\n  unmounted() {\n    window.removeEventListener('resize', this.onResize);\n  },\n};\n</script>\n```",
+          "```vue\n<script setup>\nimport { computed, onBeforeUnmount, onMounted, ref } from 'vue';\n\nconst width = ref(window.innerWidth);\nconst height = ref(window.innerHeight);\nconst layout = computed(() => (width.value < 768 ? 'mobile' : 'desktop'));\n\nfunction onResize() {\n  width.value = window.innerWidth;\n  height.value = window.innerHeight;\n}\n\nonMounted(() => window.addEventListener('resize', onResize));\nonBeforeUnmount(() => window.removeEventListener('resize', onResize));\n</script>\n\n<template>\n  <p>{{ width }} × {{ height }} — {{ layout }}</p>\n</template>\n```"
+        ]
+      }
+    }
+  ]
+}

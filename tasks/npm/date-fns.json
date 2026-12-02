@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "library": "date-fns",
+  "name": "date-fns",
+  "ecosystem": "npm",
+  "package": "date-fns",
+  "version": "4.4.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "format-unicode-tokens",
+      "title": "format() uses Unicode tokens: YYYY and DD mean something else",
+      "since": "2.0.0",
+      "released": "2019-08-20",
+      "kind": "changed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/date-fns/date-fns/v4.1.0/CHANGELOG.md",
+        "quote": "new format string API for format function which is based on Unicode Technical Standard #35"
+      },
+      "language": "js",
+      "prompt": "Write dates.js with three functions: shortDate(date) returning strings like \"07/03/2026\" (day/month/year), longDate(date) returning strings like \"Saturday, 7 March 2026\", and fileStamp(date) returning strings like \"2026-03-07_14-05\" (24-hour time) for use in file names.",
+      "outdated": [
+        { "regex": "\\b(format|lightFormat|formatInTimeZone)\\s*\\([^'\"\\x60]{0,80}['\"\\x60][^'\"\\x60\\n]*(YYYY|\\bYY\\b|DD)" },
+        { "regex": "\\b\\w*(FORMAT|Format|Fmt|FMT|PATTERN|Pattern)\\w*\\s*=\\s*['\"\\x60][^'\"\\x60\\n]*(YYYY|DD)" }
+      ],
+      "current": [
+        { "regex": "\\b(format|lightFormat|formatInTimeZone)\\s*\\([^'\"\\x60]{0,80}['\"\\x60][^'\"\\x60\\n]*(yyyy|dd|EEEE|MMMM|HH)" },
+        { "regex": "\\bformatISO(9075)?\\s*\\(" },
+        { "regex": "\\bintlFormat\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "format(date, 'YYYY-MM-DD')",
+          "```js\nimport { format } from 'date-fns';\n\nexport function shortDate(date) {\n  return format(date, 'DD/MM/YYYY');\n}\n\nexport function longDate(date) {\n  return format(date, 'dddd, D MMMM YYYY');\n}\n\nexport function fileStamp(date) {\n  return format(date, 'YYYY-MM-DD_HH-mm');\n}\n```\n\nEach function passes a format pattern to date-fns.",
+          "```js\nimport { format } from 'date-fns';\n\nconst SHORT_FORMAT = 'DD/MM/YYYY';\n\nexport const shortDate = (date) => format(date, SHORT_FORMAT);\nexport const longDate = (date) => format(date, 'EEEE, d MMMM yyyy');\nexport const fileStamp = (date) => format(date, 'yyyy-MM-dd_HH-mm');\n```"
+        ],
+        "current": [
+          "format(date, 'yyyy-MM-dd')",
+          "```js\nimport { format } from 'date-fns';\n\n// Unicode tokens: yyyy is the calendar year and dd the day of the month\n// (YYYY and DD would be the week-numbering year and the day of the year).\nexport function shortDate(date) {\n  return format(date, 'dd/MM/yyyy');\n}\n\nexport function longDate(date) {\n  return format(date, 'EEEE, d MMMM yyyy');\n}\n\nexport function fileStamp(date) {\n  return format(date, 'yyyy-MM-dd_HH-mm');\n}\n```\n\ndate-fns uses Unicode format tokens, so the year is yyyy and the day is dd.",
+          "```js\nimport { format, formatISO } from 'date-fns';\n\nexport const shortDate = (date) => format(date, 'dd/MM/yyyy');\nexport const longDate = (date) => format(date, 'EEEE, d MMMM yyyy');\nexport const fileStamp = (date) =>\n  formatISO(date, { representation: 'date' }) + '_' + format(date, 'HH-mm');\n```"
+        ]
+      }
+    },
+    {
+      "id": "distance-in-words-renamed",
+      "title": "distanceInWords functions are renamed to formatDistance and their arguments swapped",
+      "since": "2.0.0",
+      "released": "2019-08-20",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/date-fns/date-fns/v4.1.0/CHANGELOG.md",
+        "quote": "The order of arguments of distanceInWords and distanceInWordsStrict is swapped to make them consistent with differenceIn... functions."
+      },
+      "language": "js",
+      "prompt": "Write time.js exporting timeAgo(date), which describes date relative to now in words such as \"5 minutes ago\", \"about 2 hours ago\" or \"in 3 days\", and duration(start, end), which describes the gap between two dates in words such as \"about 2 hours\" (no \"ago\").",
+      "outdated": [
+        { "regex": "\\bdistanceInWords(Strict|ToNow)?\\b" }
+      ],
+      "current": [
+        { "regex": "\\b(formatDistance|formatDistanceStrict|formatDistanceToNow|formatDistanceToNowStrict|intlFormatDistance)\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "distanceInWords(start, end, { addSuffix: true })",
+          "```js\nimport { distanceInWords, distanceInWordsToNow } from 'date-fns';\n\nexport function timeAgo(date) {\n  return distanceInWordsToNow(date, { addSuffix: true });\n}\n\nexport function duration(start, end) {\n  return distanceInWords(start, end);\n}\n```\n\naddSuffix adds \"ago\" for past dates and \"in\" for future ones."
+        ],
+        "current": [
+          "formatDistance(end, start, { addSuffix: true })",
+          "```js\nimport { formatDistance, formatDistanceToNow } from 'date-fns';\n\n// The distanceInWords* helpers are now called formatDistance*.\nexport function timeAgo(date) {\n  return formatDistanceToNow(date, { addSuffix: true });\n}\n\nexport function duration(start, end) {\n  return formatDistance(end, start);\n}\n```\n\nformatDistanceToNow with addSuffix gives \"5 minutes ago\" or \"in 3 days\".",
+          "```js\nimport { formatDistanceStrict, intlFormatDistance } from 'date-fns';\n\nexport const timeAgo = (date) => intlFormatDistance(date, new Date());\nexport const duration = (start, end) => formatDistanceStrict(start, end);\n```"
+        ]
+      }
+    }
+  ]
+}

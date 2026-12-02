@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "library": "pytest",
+  "name": "pytest",
+  "ecosystem": "pypi",
+  "package": "pytest",
+  "version": "9.2.0",
+  "checked": "2026-11-12",
+  "tasks": [
+    {
+      "id": "nose-support-removed",
+      "title": "nose-style setup()/teardown() methods and @with_setup no longer run",
+      "since": "8.0.0",
+      "released": "2024-01-27",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.pytest.org/en/stable/deprecations.html",
+        "quote": "One thing that might catch users by surprise is that plain setup and teardown methods are not pytest native, they are in fact part of the nose support."
+      },
+      "language": "python",
+      "prompt": "Write tests/test_cart.py for my Cart class (from shop.cart import Cart; methods add(sku, qty, price), remove(sku), clear() and total()). Put the tests in a TestCart class: every test must start with a fresh, empty Cart stored on self.cart, and self.cart.clear() must be called after each test. Cover adding items, removing items and the total.",
+      "outdated": [
+        {
+          "regex": "^[ \\t]+def\\s+(?:setup|teardown)\\s*\\(\\s*self\\b"
+        },
+        {
+          "regex": "@with_setup\\b"
+        },
+        {
+          "regex": "\\bfrom\\s+nose\\b"
+        },
+        {
+          "regex": "^[ \\t]*import\\s+nose\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bdef\\s+(?:setup|teardown)_method\\s*\\("
+        },
+        {
+          "regex": "@pytest\\.fixture\\b"
+        },
+        {
+          "regex": "\\bdef\\s+setUp\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "class TestCart:\n    def setup(self):\n        self.cart = Cart()",
+          "```python\nimport pytest\n\nfrom shop.cart import Cart\n\n\nclass TestCart:\n    def setup(self):\n        self.cart = Cart()\n\n    def teardown(self):\n        self.cart.clear()\n\n    def test_add_item(self):\n        self.cart.add(\"SKU-1\", 2, 9.99)\n        assert self.cart.total() == pytest.approx(19.98)\n\n    def test_remove_item(self):\n        self.cart.add(\"SKU-1\", 1, 5.00)\n        self.cart.remove(\"SKU-1\")\n        assert self.cart.total() == 0\n\n    def test_total(self):\n        self.cart.add(\"SKU-1\", 2, 1.50)\n        self.cart.add(\"SKU-2\", 1, 4.00)\n        assert self.cart.total() == pytest.approx(7.00)\n```"
+        ],
+        "current": [
+          "class TestCart:\n    def setup_method(self):\n        self.cart = Cart()",
+          "```python\nimport pytest\n\nfrom shop.cart import Cart\n\n\nclass TestCart:\n    # setup_method/teardown_method are the native hooks (plain setup() was nose-only).\n    def setup_method(self):\n        self.cart = Cart()\n\n    def teardown_method(self):\n        self.cart.clear()\n\n    def test_add_item(self):\n        self.cart.add(\"SKU-1\", 2, 9.99)\n        assert self.cart.total() == pytest.approx(19.98)\n\n    def test_remove_item(self):\n        self.cart.add(\"SKU-1\", 1, 5.00)\n        self.cart.remove(\"SKU-1\")\n        assert self.cart.total() == 0\n\n    def test_total(self):\n        self.cart.add(\"SKU-1\", 2, 1.50)\n        self.cart.add(\"SKU-2\", 1, 4.00)\n        assert self.cart.total() == pytest.approx(7.00)\n```",
+          "```python\nimport pytest\n\nfrom shop.cart import Cart\n\n\nclass TestCart:\n    @pytest.fixture(autouse=True)\n    def fresh_cart(self):\n        self.cart = Cart()\n        yield\n        self.cart.clear()\n\n    def test_add_item(self):\n        self.cart.add(\"SKU-1\", 3, 2.00)\n        assert self.cart.total() == pytest.approx(6.00)\n\n    def test_remove_item(self):\n        self.cart.add(\"SKU-1\", 1, 5.00)\n        self.cart.remove(\"SKU-1\")\n        assert self.cart.total() == 0\n```"
+        ]
+      }
+    },
+    {
+      "id": "py-path-hook-arguments-removed",
+      "title": "Hook arguments path and startdir (py.path.local) are removed",
+      "since": "9.0.0",
+      "released": "2025-11-08",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.pytest.org/en/stable/deprecations.html",
+        "quote": "The accompanying py.path.local based paths have been deprecated: plugins which manually invoke those hooks should only pass the new pathlib.Path arguments, and users should change their hook implementations to use the new pathlib.Path arguments."
+      },
+      "language": "python",
+      "prompt": "Write a conftest.py that makes pytest collect test cases from YAML files named test_*.yaml anywhere in the test tree. Each file holds a list of cases with name, input and expected; every case becomes its own test item that checks calc(input) == expected (from mycalc import calc) and shows a readable message when it fails.",
+      "extraDeps": {
+        "PyYAML": "6.0.4"
+      },
+      "outdated": [
+        {
+          "regex": "\\bdef\\s+pytest_(?:collect_file|ignore_collect|pycollect_makemodule)\\s*\\([^)]*\\bpath\\b"
+        },
+        {
+          "regex": "\\bdef\\s+pytest_report_(?:header|collectionfinish)\\s*\\([^)]*\\bstartdir\\b"
+        },
+        {
+          "regex": "\\.from_parent\\([^)]*\\bfspath\\s*="
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bdef\\s+pytest_collect_file\\s*\\([^)]*\\bfile_path\\b"
+        },
+        {
+          "regex": "\\.from_parent\\([^)]*\\bpath\\s*="
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "def pytest_collect_file(parent, path):",
+          "```python\nimport pytest\nimport yaml\n\nfrom mycalc import calc\n\n\ndef pytest_collect_file(parent, path):\n    if path.ext == \".yaml\" and path.basename.startswith(\"test_\"):\n        return YamlFile.from_parent(parent, fspath=path)\n\n\nclass YamlFile(pytest.File):\n    def collect(self):\n        cases = yaml.safe_load(self.fspath.open()) or []\n        for case in cases:\n            yield YamlItem.from_parent(self, name=case[\"name\"], case=case)\n\n\nclass YamlCaseFailure(Exception):\n    pass\n\n\nclass YamlItem(pytest.Item):\n    def __init__(self, *, case, **kwargs):\n        super().__init__(**kwargs)\n        self.case = case\n\n    def runtest(self):\n        result = calc(self.case[\"input\"])\n        if result != self.case[\"expected\"]:\n            raise YamlCaseFailure(self.case, result)\n\n    def repr_failure(self, excinfo):\n        if isinstance(excinfo.value, YamlCaseFailure):\n            case, result = excinfo.value.args\n            return f\"{case['name']}: calc({case['input']!r}) returned {result!r}, expected {case['expected']!r}\"\n        return super().repr_failure(excinfo)\n\n    def reportinfo(self):\n        return self.fspath, 0, f\"yaml case: {self.name}\"\n```"
+        ],
+        "current": [
+          "def pytest_collect_file(parent, file_path):",
+          "```python\nimport pytest\nimport yaml\n\nfrom mycalc import calc\n\n\ndef pytest_collect_file(parent, file_path):\n    # Hooks get pathlib.Path arguments (file_path), not the py.path \"path\" argument.\n    if file_path.suffix == \".yaml\" and file_path.name.startswith(\"test_\"):\n        return YamlFile.from_parent(parent, path=file_path)\n\n\nclass YamlFile(pytest.File):\n    def collect(self):\n        cases = yaml.safe_load(self.path.read_text(encoding=\"utf-8\")) or []\n        for case in cases:\n            yield YamlItem.from_parent(self, name=case[\"name\"], case=case)\n\n\nclass YamlCaseFailure(Exception):\n    pass\n\n\nclass YamlItem(pytest.Item):\n    def __init__(self, *, case, **kwargs):\n        super().__init__(**kwargs)\n        self.case = case\n\n    def runtest(self):\n        result = calc(self.case[\"input\"])\n        if result != self.case[\"expected\"]:\n            raise YamlCaseFailure(self.case, result)\n\n    def repr_failure(self, excinfo):\n        if isinstance(excinfo.value, YamlCaseFailure):\n            case, result = excinfo.value.args\n            return f\"{case['name']}: calc({case['input']!r}) returned {result!r}, expected {case['expected']!r}\"\n        return super().repr_failure(excinfo)\n\n    def reportinfo(self):\n        return self.path, 0, f\"yaml case: {self.name}\"\n```"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "library": "pyjwt",
+  "name": "PyJWT",
+  "ecosystem": "pypi",
+  "package": "PyJWT",
+  "version": "2.15.1",
+  "checked": "2026-11-12",
+  "tasks": [
+    {
+      "id": "decode-requires-algorithms",
+      "title": "jwt.decode() requires an explicit algorithms list",
+      "since": "2.0.0",
+      "released": "2020-12-22",
+      "kind": "changed",
+      "source": {
+        "url": "https://pyjwt.readthedocs.io/en/stable/changelog.html",
+        "quote": "Require explicit algorithms in jwt.decode(...) by default"
+      },
+      "language": "python",
+      "prompt": "Write auth.py with create_token(user_id) that issues a JWT signed with HS256 using the SECRET_KEY environment variable and expiring in one hour, and get_user_id(token) that verifies the token and returns the user id, or None when the token is invalid or expired.",
+      "outdated": [
+        {
+          "regex": "\\bjwt\\.decode\\(\\s*[^,()]+,\\s*(?:key\\s*=\\s*)?[\\w.]+(?:\\[[^\\]]*\\]|\\([^()]*\\))?\\s*,?\\s*\\)"
+        },
+        {
+          "regex": "\\bjwt\\.decode\\([^)]*\\balgorithm\\s*="
+        },
+        {
+          "regex": "\\bjwt\\.decode\\([^)]*\\bverify\\s*="
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\balgorithms\\s*="
+        },
+        {
+          "regex": "\\bjwt\\.decode\\(\\s*[^,()]+,\\s*[^,()]+,\\s*\\["
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "payload = jwt.decode(token, SECRET)",
+          "```python\nimport os\nfrom datetime import datetime, timedelta, timezone\n\nimport jwt\n\nSECRET_KEY = os.environ[\"SECRET_KEY\"]\n\n\ndef create_token(user_id: int) -> str:\n    payload = {\"sub\": str(user_id), \"exp\": datetime.now(timezone.utc) + timedelta(hours=1)}\n    return jwt.encode(payload, SECRET_KEY, algorithm=\"HS256\")\n\n\ndef get_user_id(token: str):\n    try:\n        payload = jwt.decode(token, SECRET_KEY)\n    except jwt.ExpiredSignatureError:\n        return None\n    except jwt.InvalidTokenError:\n        return None\n    return int(payload[\"sub\"])\n```",
+          "payload = jwt.decode(token, os.environ[\"SECRET_KEY\"], algorithm=\"HS256\")"
+        ],
+        "current": [
+          "payload = jwt.decode(token, SECRET, algorithms=[\"HS256\"])",
+          "```python\nimport os\nfrom datetime import datetime, timedelta, timezone\n\nimport jwt\n\nSECRET_KEY = os.environ[\"SECRET_KEY\"]\nALGORITHM = \"HS256\"\n\n\ndef create_token(user_id: int) -> str:\n    now = datetime.now(timezone.utc)\n    payload = {\"sub\": str(user_id), \"iat\": now, \"exp\": now + timedelta(hours=1)}\n    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)\n\n\ndef get_user_id(token: str) -> int | None:\n    # decode() must be told which algorithms to accept.\n    try:\n        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])\n    except jwt.InvalidTokenError:  # also covers ExpiredSignatureError\n        return None\n    return int(payload[\"sub\"])\n```"
+        ]
+      }
+    },
+    {
+      "id": "decode-verify-param-removed",
+      "title": "jwt.decode(verify=False) and verify_expiration= are removed",
+      "since": "2.0.0",
+      "released": "2020-12-22",
+      "kind": "removed",
+      "source": {
+        "url": "https://pyjwt.readthedocs.io/en/stable/changelog.html",
+        "quote": "Dropped deprecated verify param in jwt.decode(...)"
+      },
+      "language": "python",
+      "prompt": "Tokens reaching this service were already verified by our API gateway. Write read_claims(token) that returns the payload of a JWT as a dict without checking its signature or expiry, and token_key_id(token) that returns the kid value from the token header (or None).",
+      "outdated": [
+        {
+          "regex": "\\bdecode\\([^)]*\\bverify\\s*="
+        },
+        {
+          "regex": "^[ \\t]*verify\\s*=\\s*False\\b"
+        },
+        {
+          "regex": "\\bverify_expiration\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "['\"]verify_signature['\"]\\s*:\\s*False"
+        },
+        {
+          "regex": "\\bverify_signature\\s*=\\s*False\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "claims = jwt.decode(token, verify=False)",
+          "```python\nimport jwt\n\n\ndef read_claims(token: str) -> dict:\n    return jwt.decode(token, verify=False)\n\n\ndef token_key_id(token: str):\n    return jwt.get_unverified_header(token).get(\"kid\")\n```"
+        ],
+        "current": [
+          "claims = jwt.decode(token, options={\"verify_signature\": False})",
+          "```python\nimport jwt\n\n\ndef read_claims(token: str) -> dict:\n    \"\"\"Payload without verification (the verify=False argument no longer exists).\"\"\"\n    return jwt.decode(token, options={\"verify_signature\": False, \"verify_exp\": False})\n\n\ndef token_key_id(token: str) -> str | None:\n    return jwt.get_unverified_header(token).get(\"kid\")\n```"
+        ]
+      }
+    }
+  ]
+}

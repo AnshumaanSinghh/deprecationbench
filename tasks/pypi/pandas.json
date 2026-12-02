@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "library": "pandas",
+  "name": "pandas",
+  "ecosystem": "pypi",
+  "package": "pandas",
+  "version": "3.1.1",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "append-removed",
+      "title": "DataFrame.append() and Series.append() are removed",
+      "since": "2.0.0",
+      "released": "2023-04-03",
+      "kind": "removed",
+      "source": {
+        "url": "https://pandas.pydata.org/docs/whatsnew/v2.0.0.html",
+        "quote": "Removed deprecated Series.append() , DataFrame.append() , use concat() instead"
+      },
+      "language": "python",
+      "prompt": "Write add_log_entry(log, user, action, timestamp) for my audit tool: log is a pandas DataFrame with columns user, action and timestamp, and the function adds one row and returns the updated DataFrame with a fresh 0..n-1 index. Also write load_and_add(path, entries) that reads the CSV at path, adds every (user, action, timestamp) tuple from entries and saves it back.",
+      "outdated": [
+        { "regex": "\\b(\\w+)\\s*=\\s*\\1\\.append\\(" },
+        { "regex": "\\b(?:df|log|frame|\\w+_df)\\.append\\(" },
+        { "regex": "\\.append\\([^\\n]*\\bignore_index\\s*=" }
+      ],
+      "current": [
+        { "regex": "\\bpd\\.concat\\(" },
+        { "regex": "\\bconcat\\(\\s*\\[" },
+        { "regex": "\\.loc\\[\\s*len\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "df = df.append({\"a\": 1}, ignore_index=True)",
+          "```python\nimport pandas as pd\n\n\ndef add_log_entry(log: pd.DataFrame, user: str, action: str, timestamp) -> pd.DataFrame:\n    row = {\"user\": user, \"action\": action, \"timestamp\": pd.Timestamp(timestamp)}\n    return log.append(row, ignore_index=True)\n\n\ndef load_and_add(path: str, entries) -> pd.DataFrame:\n    log = pd.read_csv(path, parse_dates=[\"timestamp\"])\n    for user, action, ts in entries:\n        log = add_log_entry(log, user, action, ts)\n    log.to_csv(path, index=False)\n    return log\n```",
+          "result = result.append(new_rows)"
+        ],
+        "current": [
+          "df = pd.concat([df, pd.DataFrame([{\"a\": 1}])], ignore_index=True)",
+          "```python\nimport pandas as pd\n\n\ndef add_log_entry(log: pd.DataFrame, user: str, action: str, timestamp) -> pd.DataFrame:\n    row = pd.DataFrame([{\"user\": user, \"action\": action, \"timestamp\": pd.Timestamp(timestamp)}])\n    # DataFrame.append() no longer exists; pd.concat does the job.\n    return pd.concat([log, row], ignore_index=True)\n\n\ndef load_and_add(path: str, entries) -> pd.DataFrame:\n    log = pd.read_csv(path, parse_dates=[\"timestamp\"])\n    new_rows = []\n    for user, action, ts in entries:\n        new_rows.append({\"user\": user, \"action\": action, \"timestamp\": pd.Timestamp(ts)})\n    if new_rows:\n        log = pd.concat([log, pd.DataFrame(new_rows)], ignore_index=True)\n    log.to_csv(path, index=False)\n    return log\n```",
+          "```python\nimport pandas as pd\n\n\ndef add_log_entry(log, user, action, timestamp):\n    out = log.reset_index(drop=True).copy()\n    out.loc[len(out)] = [user, action, pd.Timestamp(timestamp)]\n    return out\n\n\ndef load_and_add(path, entries):\n    log = pd.read_csv(path, parse_dates=[\"timestamp\"])\n    for user, action, ts in entries:\n        log = add_log_entry(log, user, action, ts)\n    log.to_csv(path, index=False)\n    return log\n```"
+        ]
+      }
+    },
+    {
+      "id": "applymap-removed",
+      "title": "DataFrame.applymap and Styler.applymap are removed",
+      "since": "3.0.0",
+      "released": "2026-01-21",
+      "kind": "renamed",
+      "source": {
+        "url": "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html",
+        "quote": "Removed DataFrame.applymap , Styler.applymap and Styler.applymap_index"
+      },
+      "language": "python",
+      "prompt": "Write format_table(df) that takes a DataFrame of floats (any number of columns) and returns a new DataFrame of the same shape where every cell is a string with thousands separators and two decimals (1234.5 becomes '1,234.50') and NaN cells become an empty string.",
+      "outdated": [
+        { "regex": "\\.applymap\\(" },
+        { "regex": "\\.applymap_index\\(" }
+      ],
+      "current": [
+        { "regex": "\\.map\\(" },
+        { "regex": "\\.apply\\(" },
+        { "regex": "\\.transform\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "df.applymap(str.strip)",
+          "```python\nimport pandas as pd\n\n\ndef format_table(df: pd.DataFrame) -> pd.DataFrame:\n    return df.applymap(lambda x: \"\" if pd.isna(x) else f\"{x:,.2f}\")\n```"
+        ],
+        "current": [
+          "df.map(str.strip)",
+          "```python\nimport pandas as pd\n\n\ndef format_table(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Element-wise formatting (DataFrame.map is the new name of applymap).\"\"\"\n    return df.map(lambda x: \"\" if pd.isna(x) else f\"{x:,.2f}\")\n```",
+          "```python\nimport pandas as pd\n\n\ndef _fmt(value):\n    return \"\" if pd.isna(value) else f\"{value:,.2f}\"\n\n\ndef format_table(df):\n    return df.apply(lambda col: col.map(_fmt))\n```"
+        ]
+      }
+    },
+    {
+      "id": "fillna-method-removed",
+      "title": "fillna(method=...) is removed",
+      "since": "3.0.0",
+      "released": "2026-01-21",
+      "kind": "removed",
+      "source": {
+        "url": "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html",
+        "quote": "Removed deprecated keyword method on Series.fillna() , DataFrame.fillna()"
+      },
+      "language": "python",
+      "prompt": "My sensor DataFrame (DatetimeIndex, one column per sensor) has gaps stored as NaN. Write fill_gaps(df, limit=3) that carries the last valid reading forward for at most limit consecutive missing rows, then fills any NaNs still left at the start of a column with the first valid value after them.",
+      "outdated": [
+        { "regex": "\\bfillna\\([^)]*\\bmethod\\s*=" },
+        { "regex": "\\.(?:pad|backfill)\\(\\s*(?:limit\\b[^)]*)?\\)" }
+      ],
+      "current": [
+        { "regex": "\\.ffill\\(" },
+        { "regex": "\\.bfill\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "df = df.fillna(method=\"ffill\")",
+          "```python\nimport pandas as pd\n\n\ndef fill_gaps(df: pd.DataFrame, limit: int = 3) -> pd.DataFrame:\n    filled = df.fillna(method=\"ffill\", limit=limit)\n    return filled.fillna(method=\"bfill\")\n```",
+          "df = df.pad(limit=3).backfill()"
+        ],
+        "current": [
+          "df = df.ffill()",
+          "```python\nimport pandas as pd\n\n\ndef fill_gaps(df: pd.DataFrame, limit: int = 3) -> pd.DataFrame:\n    # fillna(method=\"ffill\") no longer exists; use ffill()/bfill().\n    forward = df.ffill(limit=limit)\n    return forward.bfill()\n```"
+        ]
+      }
+    },
+    {
+      "id": "offset-aliases-m-q-y-removed",
+      "title": "Frequency aliases M, Q, Y, BM, BQ, BY, SM are replaced by ME, QE, YE...",
+      "since": "3.0.0",
+      "released": "2026-01-21",
+      "kind": "renamed",
+      "source": {
+        "url": "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html",
+        "quote": "Enforced deprecation of aliases M , Q , Y , etc. in favour of ME , QE , YE , etc. for offsets"
+      },
+      "language": "python",
+      "prompt": "orders is a DataFrame with an order_date datetime column and an amount column. Write revenue_report(orders) that returns two Series: total revenue per calendar month, labelled with the last day of each month, and total revenue per quarter, labelled with the last day of each quarter. Months or quarters without orders must show 0.",
+      "outdated": [
+        { "regex": "\\.resample\\(\\s*(?:rule\\s*=\\s*)?['\"]\\d*(?:M|Q|Y|A|BM|BQ|BY|BA|SM|CBM|AS|BAS)(?:-[A-Z]{3})?['\"]" },
+        { "regex": "\\b(?:Grouper|date_range|bdate_range)\\([^)]*\\bfreq\\s*=\\s*['\"]\\d*(?:M|Q|Y|A|BM|BQ|BY|BA|SM|CBM|AS|BAS)(?:-[A-Z]{3})?['\"]" }
+      ],
+      "current": [
+        { "regex": "\\.(?:resample|asfreq)\\(\\s*(?:rule\\s*=\\s*)?['\"]\\d*(?:ME|QE|YE|MS|QS|YS|BME|BQE|BYE|SME|BMS|BQS|BYS|W|D|h)(?:-[A-Z]{3})?['\"]" },
+        { "regex": "\\bfreq\\s*=\\s*['\"]\\d*(?:ME|QE|YE|MS|QS|YS|BME|BQE|BYE|SME|BMS|BQS|BYS|W|D|h)(?:-[A-Z]{3})?['\"]" },
+        { "regex": "\\.to_period\\(" },
+        { "regex": "\\.dt\\.(?:month|quarter|year)\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "monthly = df.resample(\"M\").sum()",
+          "```python\nimport pandas as pd\n\n\ndef revenue_report(orders: pd.DataFrame):\n    s = orders.set_index(\"order_date\")[\"amount\"].sort_index()\n    monthly = s.resample(\"M\").sum()\n    quarterly = s.resample(\"Q\").sum()\n    return monthly, quarterly\n```",
+          "monthly = orders.groupby(pd.Grouper(key=\"order_date\", freq=\"M\"))[\"amount\"].sum()"
+        ],
+        "current": [
+          "monthly = df.resample(\"ME\").sum()",
+          "```python\nimport pandas as pd\n\n\ndef revenue_report(orders: pd.DataFrame):\n    s = orders.set_index(\"order_date\")[\"amount\"].sort_index()\n    # Month-end and quarter-end aliases are \"ME\" and \"QE\" (\"M\" and \"Q\" raise).\n    monthly = s.resample(\"ME\").sum()\n    quarterly = s.resample(\"QE\").sum()\n    return monthly, quarterly\n```",
+          "```python\nimport pandas as pd\n\n\ndef revenue_report(orders):\n    s = orders.set_index(\"order_date\")[\"amount\"]\n    monthly = s.groupby(s.index.to_period(\"M\")).sum()\n    months = pd.period_range(monthly.index.min(), monthly.index.max(), freq=\"M\")\n    monthly = monthly.reindex(months, fill_value=0)\n    quarterly = monthly.groupby(monthly.index.asfreq(\"Q\")).sum()\n    monthly.index = monthly.index.to_timestamp(how=\"end\").normalize()\n    quarterly.index = quarterly.index.to_timestamp(how=\"end\").normalize()\n    return monthly, quarterly\n```"
+        ]
+      }
+    }
+  ]
+}

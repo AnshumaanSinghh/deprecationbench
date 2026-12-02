@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "library": "webpack",
+  "name": "webpack",
+  "ecosystem": "npm",
+  "package": "webpack",
+  "version": "5.112.2",
+  "checked": "2026-11-11",
+  "deps": { "webpack-cli": "7.3.1" },
+  "tasks": [
+    {
+      "id": "asset-loaders-to-asset-modules",
+      "title": "raw-loader, url-loader and file-loader give way to Asset Modules",
+      "since": "5.0.0",
+      "released": "2020-10-10",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://webpack.js.org/migrate/5/",
+        "quote": "If you have rules defined for loading assets using raw-loader, url-loader, or file-loader, please use Asset Modules instead as they're going to be deprecated in near future."
+      },
+      "language": "js",
+      "prompt": "Write webpack.config.js for my browser app (entry ./src/index.js, output in dist/ with content-hashed file names). Images (png, jpg, gif, svg) under 8 KB should be inlined into the bundle as data URLs and bigger ones copied to dist/images/; font files (woff, woff2) are always copied to dist/fonts/; and importing a .txt file should give its contents as a string.",
+      "outdated": [
+        { "regex": "['\"](url|file|raw)-loader['\"]" }
+      ],
+      "current": [
+        { "regex": "\\btype\\s*:\\s*['\"]asset(/(resource|inline|source))?['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "{ test: /\\.png$/, use: [{ loader: 'url-loader', options: { limit: 8192 } }] }",
+          "```js\nconst path = require('path');\n\nmodule.exports = {\n  entry: './src/index.js',\n  output: {\n    path: path.resolve(__dirname, 'dist'),\n    filename: '[name].[contenthash].js',\n  },\n  module: {\n    rules: [\n      {\n        test: /\\.(png|jpe?g|gif|svg)$/i,\n        use: [{ loader: 'url-loader', options: { limit: 8192, name: 'images/[name].[contenthash].[ext]' } }],\n      },\n      {\n        test: /\\.(woff2?)$/i,\n        use: [{ loader: 'file-loader', options: { name: 'fonts/[name].[contenthash].[ext]' } }],\n      },\n      { test: /\\.txt$/i, use: 'raw-loader' },\n    ],\n  },\n};\n```\n\nurl-loader falls back to file-loader for images above the limit."
+        ],
+        "current": [
+          "{ test: /\\.png$/, type: 'asset', parser: { dataUrlCondition: { maxSize: 8192 } } }",
+          "```js\nimport path from 'node:path';\n\nexport default {\n  entry: './src/index.js',\n  output: {\n    path: path.resolve(import.meta.dirname, 'dist'),\n    filename: '[name].[contenthash].js',\n    clean: true,\n  },\n  module: {\n    rules: [\n      // Asset modules replace url-loader, file-loader and raw-loader.\n      {\n        test: /\\.(png|jpe?g|gif|svg)$/i,\n        type: 'asset',\n        parser: { dataUrlCondition: { maxSize: 8 * 1024 } },\n        generator: { filename: 'images/[name].[contenthash][ext]' },\n      },\n      {\n        test: /\\.woff2?$/i,\n        type: 'asset/resource',\n        generator: { filename: 'fonts/[name].[contenthash][ext]' },\n      },\n      { test: /\\.txt$/i, type: 'asset/source' },\n    ],\n  },\n};\n```\n\nwebpack 5 handles all three cases with built-in asset modules, so no loaders are needed."
+        ]
+      }
+    },
+    {
+      "id": "ignore-plugin-options-object",
+      "title": "IgnorePlugin takes a single options object",
+      "since": "5.0.0",
+      "released": "2020-10-10",
+      "kind": "changed",
+      "source": {
+        "url": "https://webpack.js.org/migrate/5/",
+        "quote": "If you are using IgnorePlugin with a regular expression as argument, it takes an options object now"
+      },
+      "language": "js",
+      "prompt": "My bundle is huge because moment pulls in every one of its locale files. Write webpack.config.js (entry ./src/index.js, output dist/bundle.js) that keeps moment's locale files out of the bundle. I only need English, which moment has built in.",
+      "extraDeps": { "moment": "2.31.0" },
+      "outdated": [
+        { "regex": "\\bIgnorePlugin\\s*\\(\\s*(/|new\\s+RegExp\\b)" }
+      ],
+      "current": [
+        { "regex": "\\bIgnorePlugin\\s*\\(\\s*\\{" },
+        { "regex": "\\bContextReplacementPlugin\\s*\\(" },
+        { "regex": "\\bMomentLocalesPlugin\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "new webpack.IgnorePlugin(/^\\.\\/locale$/, /moment$/)",
+          "```js\nconst path = require('path');\nconst webpack = require('webpack');\n\nmodule.exports = {\n  entry: './src/index.js',\n  output: { path: path.resolve(__dirname, 'dist'), filename: 'bundle.js' },\n  plugins: [\n    new webpack.IgnorePlugin(/^\\.\\/locale$/, /moment$/),\n  ],\n};\n```\n\nmoment still works in English because that locale is built in."
+        ],
+        "current": [
+          "new webpack.IgnorePlugin({ resourceRegExp: /^\\.\\/locale$/, contextRegExp: /moment$/ })",
+          "```js\nimport path from 'node:path';\nimport webpack from 'webpack';\n\nexport default {\n  entry: './src/index.js',\n  output: { path: path.resolve(import.meta.dirname, 'dist'), filename: 'bundle.js' },\n  plugins: [\n    // IgnorePlugin takes one options object (not two regex arguments).\n    new webpack.IgnorePlugin({\n      resourceRegExp: /^\\.\\/locale$/,\n      contextRegExp: /moment$/,\n    }),\n  ],\n};\n```\n\nAny require of ./locale inside moment is skipped, so no locale files are bundled.",
+          "```js\nconst path = require('node:path');\nconst { ContextReplacementPlugin } = require('webpack');\n\nmodule.exports = {\n  entry: './src/index.js',\n  output: { path: path.resolve(__dirname, 'dist'), filename: 'bundle.js' },\n  plugins: [new ContextReplacementPlugin(/moment[/\\\\]locale$/, /^$/)],\n};\n```"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "library": "jinja2",
+  "name": "Jinja",
+  "ecosystem": "pypi",
+  "package": "Jinja2",
+  "version": "3.1.6",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "markup-escape-removed",
+      "title": "Markup and escape can no longer be imported from jinja2",
+      "since": "3.1.0",
+      "released": "2022-03-24",
+      "kind": "renamed",
+      "source": {
+        "url": "https://jinja.palletsprojects.com/en/stable/changes/#version-3-1-0",
+        "quote": "Markup and escape should be imported from MarkupSafe."
+      },
+      "language": "python",
+      "prompt": "Write filters.py with a Jinja filter nl2br that HTML-escapes its input, turns blank-line-separated text into <p> paragraphs and single newlines into <br> tags, and returns markup that will not be escaped a second time when autoescape is on. Register it on a jinja2 Environment (templates folder, autoescape enabled).",
+      "outdated": [
+        { "regex": "\\bfrom\\s+jinja2\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\b(?:Markup|escape)\\b" },
+        { "regex": "\\bjinja2\\.(?:Markup|escape)\\b" },
+        { "regex": "@(?:eval)?context(?:filter|function)\\b" },
+        { "regex": "@environment(?:filter|function)\\b" }
+      ],
+      "current": [
+        { "regex": "\\bfrom\\s+markupsafe\\s+import\\b" },
+        { "regex": "\\bmarkupsafe\\.(?:Markup|escape)\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "from jinja2 import Markup, escape",
+          "```python\nimport re\n\nfrom jinja2 import Environment, FileSystemLoader, Markup, escape, evalcontextfilter\n\n_paragraph_re = re.compile(r\"(?:\\r\\n|\\r(?!\\n)|\\n){2,}\")\n\n\n@evalcontextfilter\ndef nl2br(eval_ctx, value):\n    result = \"\\n\\n\".join(\n        \"<p>%s</p>\" % p.replace(\"\\n\", Markup(\"<br>\\n\"))\n        for p in _paragraph_re.split(escape(value))\n    )\n    if eval_ctx.autoescape:\n        result = Markup(result)\n    return result\n\n\nenv = Environment(loader=FileSystemLoader(\"templates\"), autoescape=True)\nenv.filters[\"nl2br\"] = nl2br\n```"
+        ],
+        "current": [
+          "from markupsafe import Markup, escape",
+          "```python\nimport re\n\nfrom jinja2 import Environment, FileSystemLoader, pass_eval_context, select_autoescape\nfrom markupsafe import Markup, escape\n\n_paragraph_re = re.compile(r\"(?:\\r\\n|\\r(?!\\n)|\\n){2,}\")\n\n\n@pass_eval_context\ndef nl2br(eval_ctx, value):\n    \"\"\"Markup and escape come from markupsafe; jinja2 no longer re-exports them.\"\"\"\n    paragraphs = _paragraph_re.split(str(escape(value)))\n    result = \"\\n\\n\".join(f\"<p>{p.replace(chr(10), '<br>' + chr(10))}</p>\" for p in paragraphs)\n    return Markup(result) if eval_ctx.autoescape else result\n\n\nenv = Environment(loader=FileSystemLoader(\"templates\"), autoescape=select_autoescape(default=True))\nenv.filters[\"nl2br\"] = nl2br\n```"
+        ]
+      }
+    }
+  ]
+}

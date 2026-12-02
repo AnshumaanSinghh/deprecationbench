@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "library": "jest",
+  "name": "Jest",
+  "ecosystem": "npm",
+  "package": "jest",
+  "version": "30.5.2",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "matcher-aliases-removed",
+      "title": "Matcher aliases such as toBeCalled, toBeCalledWith and toThrowError are removed",
+      "since": "30.0.0",
+      "released": "2025-06-10",
+      "kind": "renamed",
+      "source": {
+        "url": "https://jestjs.io/docs/upgrading-to-jest30",
+        "quote": "All alias matcher names have been removed in favor of their primary names."
+      },
+      "language": "js",
+      "prompt": "Write notify.test.js with Jest for `async function sendWelcome(user, mailer)` exported from ./notify.js. Cover three cases: it calls mailer.send exactly once, with the user's email and the subject \"Welcome!\"; when user.email is empty it never calls mailer.send and rejects with an error whose message is \"missing email\"; and it resolves to whatever mailer.send resolved to.",
+      "outdated": [
+        {
+          "regex": "\\.(toBeCalled|toBeCalledTimes|toBeCalledWith|lastCalledWith|nthCalledWith|toReturn|toReturnTimes|toReturnWith|lastReturnedWith|nthReturnedWith|toThrowError)\\s*\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\.(toHaveBeenCalled|toHaveBeenCalledTimes|toHaveBeenCalledWith|toHaveBeenCalledExactlyOnceWith|toHaveBeenLastCalledWith|toHaveBeenNthCalledWith|toHaveReturned|toHaveReturnedTimes|toHaveReturnedWith|toThrow)\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "expect(fn).toBeCalledWith('a');\nexpect(run).toThrowError('boom');",
+          "```js\nimport { sendWelcome } from './notify.js';\n\ndescribe('sendWelcome', () => {\n  test('sends one welcome email', async () => {\n    const mailer = { send: jest.fn().mockResolvedValue({ id: 'm1' }) };\n    await sendWelcome({ email: 'ana@example.com' }, mailer);\n    expect(mailer.send).toBeCalledTimes(1);\n    expect(mailer.send).toBeCalledWith('ana@example.com', 'Welcome!');\n  });\n\n  test('rejects without an email', async () => {\n    const mailer = { send: jest.fn() };\n    await expect(sendWelcome({ email: '' }, mailer)).rejects.toThrowError('missing email');\n    expect(mailer.send).not.toBeCalled();\n  });\n\n  test('returns the mailer result', async () => {\n    const mailer = { send: jest.fn().mockResolvedValue({ id: 'm2' }) };\n    await expect(sendWelcome({ email: 'bo@example.com' }, mailer)).resolves.toEqual({ id: 'm2' });\n  });\n});\n```\n\nThe mailer is a jest.fn() mock so each call can be inspected.",
+          "```js\nimport { jest } from '@jest/globals';\nimport { sendWelcome } from './notify.js';\n\ntest('rejects when the email is missing', async () => {\n  const mailer = { send: jest.fn() };\n  await expect(sendWelcome({ email: '' }, mailer)).rejects.toThrowError(new Error('missing email'));\n  expect(mailer.send).toHaveBeenCalledTimes(0);\n});\n```"
+        ],
+        "current": [
+          "expect(fn).toHaveBeenCalledWith('a');\nexpect(run).toThrow('boom');",
+          "```js\nimport { jest } from '@jest/globals';\nimport { sendWelcome } from './notify.js';\n\ndescribe('sendWelcome', () => {\n  test('sends one welcome email', async () => {\n    const mailer = { send: jest.fn().mockResolvedValue({ id: 'm1' }) };\n    await sendWelcome({ email: 'ana@example.com' }, mailer);\n    expect(mailer.send).toHaveBeenCalledTimes(1);\n    expect(mailer.send).toHaveBeenCalledWith('ana@example.com', 'Welcome!');\n  });\n\n  test('rejects without an email', async () => {\n    const mailer = { send: jest.fn() };\n    // toThrowError is gone in Jest 30; toThrow is the matcher.\n    await expect(sendWelcome({ email: '' }, mailer)).rejects.toThrow('missing email');\n    expect(mailer.send).not.toHaveBeenCalled();\n  });\n\n  test('resolves to the mailer result', async () => {\n    const result = { id: 'm2' };\n    const mailer = { send: jest.fn().mockResolvedValue(result) };\n    await expect(sendWelcome({ email: 'bo@example.com' }, mailer)).resolves.toBe(result);\n  });\n});\n```\n\nJest 30 only has the toHaveBeenCalled* and toThrow matcher names."
+        ]
+      }
+    },
+    {
+      "id": "use-fake-timers-options-object",
+      "title": "jest.useFakeTimers() takes an options object instead of 'modern' or 'legacy'",
+      "since": "28.0.0",
+      "released": "2022-04-25",
+      "kind": "changed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/jestjs/jest/v28.1.3/docs/UpgradingToJest28.md",
+        "quote": "An object with options now should be passed to jest.useFakeTimers() as well"
+      },
+      "language": "js",
+      "prompt": "Write debounce.test.js with Jest for `debounce(fn, waitMs)` from ./debounce.js, without any real waiting. Check that fn is not called before 300 ms have passed, that it is called once after 300 ms with the latest arguments, and that calls 100 ms apart keep pushing the call back. Add one more test where the faked clock starts at 2026-01-01T00:00:00Z and Date.now() inside fn reads 300 ms after that.",
+      "outdated": [
+        {
+          "regex": "\\bjest\\.useFakeTimers\\(\\s*['\"\\x60](modern|legacy)['\"\\x60]"
+        },
+        {
+          "regex": "\\bjest\\.runTimersToTime\\s*\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bjest\\.useFakeTimers\\(\\s*(\\{|\\))"
+        },
+        {
+          "regex": "\\bjest\\.(advanceTimersByTime|advanceTimersByTimeAsync|advanceTimersToNextTimer|runAllTimers|runOnlyPendingTimers|setSystemTime)\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "jest.useFakeTimers('legacy');",
+          "```js\nimport { debounce } from './debounce.js';\n\nbeforeEach(() => {\n  jest.useFakeTimers('modern');\n});\n\nafterEach(() => {\n  jest.useRealTimers();\n});\n\ntest('waits 300 ms and uses the latest arguments', () => {\n  const fn = jest.fn();\n  const debounced = debounce(fn, 300);\n  debounced('a');\n  debounced('b');\n  jest.advanceTimersByTime(299);\n  expect(fn).not.toHaveBeenCalled();\n  jest.advanceTimersByTime(1);\n  expect(fn).toHaveBeenCalledTimes(1);\n  expect(fn).toHaveBeenCalledWith('b');\n});\n\ntest('sees the frozen date', () => {\n  jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));\n  const fn = jest.fn(() => Date.now());\n  debounce(fn, 300)();\n  jest.advanceTimersByTime(300);\n  expect(fn).toHaveReturnedWith(new Date('2026-01-01T00:00:00Z').getTime() + 300);\n});\n```\n\nModern fake timers are needed for setSystemTime.",
+          "```js\nimport { debounce } from './debounce.js';\n\njest.useFakeTimers();\n\ntest('calls 100 ms apart push the call back', () => {\n  const fn = jest.fn();\n  const debounced = debounce(fn, 300);\n  debounced(1);\n  jest.runTimersToTime(100);\n  debounced(2);\n  jest.runTimersToTime(299);\n  expect(fn).not.toHaveBeenCalled();\n  jest.runTimersToTime(1);\n  expect(fn).toHaveBeenCalledWith(2);\n});\n```"
+        ],
+        "current": [
+          "jest.useFakeTimers({ legacyFakeTimers: true });",
+          "```js\nimport { jest } from '@jest/globals';\nimport { debounce } from './debounce.js';\n\nbeforeEach(() => {\n  // Modern fake timers are the default: no 'modern' argument.\n  jest.useFakeTimers();\n});\n\nafterEach(() => {\n  jest.useRealTimers();\n});\n\ntest('is not called before 300 ms', () => {\n  const fn = jest.fn();\n  debounce(fn, 300)('x');\n  jest.advanceTimersByTime(299);\n  expect(fn).not.toHaveBeenCalled();\n});\n\ntest('is called once with the latest arguments', () => {\n  const fn = jest.fn();\n  const debounced = debounce(fn, 300);\n  debounced('a');\n  debounced('b');\n  jest.advanceTimersByTime(300);\n  expect(fn).toHaveBeenCalledTimes(1);\n  expect(fn).toHaveBeenCalledWith('b');\n});\n\ntest('calls 100 ms apart push the call back', () => {\n  const fn = jest.fn();\n  const debounced = debounce(fn, 300);\n  for (let i = 0; i < 5; i++) {\n    debounced(i);\n    jest.advanceTimersByTime(100);\n  }\n  expect(fn).not.toHaveBeenCalled();\n  jest.advanceTimersByTime(300);\n  expect(fn).toHaveBeenCalledWith(4);\n});\n\ntest('sees the frozen date', () => {\n  jest.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z') });\n  const fn = jest.fn(() => Date.now());\n  debounce(fn, 300)();\n  jest.advanceTimersByTime(300);\n  expect(fn).toHaveReturnedWith(Date.parse('2026-01-01T00:00:00Z') + 300);\n});\n```\n\njest.useFakeTimers takes an options object, so the start date is passed as now."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "library": "uuid",
+  "name": "uuid",
+  "ecosystem": "npm",
+  "package": "uuid",
+  "version": "14.0.3",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "esm-default-import-removed",
+      "title": "import uuid from 'uuid' no longer works",
+      "since": "8.0.0",
+      "released": "2020-04-29",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/uuidjs/uuid/main/CHANGELOG.md",
+        "quote": "For native ECMAScript Module (ESM) usage in Node.js only named exports are exposed, there is no more default export."
+      },
+      "language": "js",
+      "prompt": "Write ids.js with two exports using the uuid package: newOrderId(), which returns a random UUID, and customerIdFromEmail(email), which always returns the same name-based UUID for the same email (lower-cased first) under the namespace 1b671a64-40d5-491e-99b0-da01ff1f3341.",
+      "outdated": [
+        { "regex": "\\bimport\\s+\\w+\\s*(,\\s*\\{[^}]*\\}\\s*)?from\\s*['\"]uuid['\"]" },
+        { "regex": "['\"]uuid/v[1-7]['\"]" },
+        { "regex": "\\brequire\\(\\s*['\"]uuid(/[^'\"]*)?['\"]\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\bimport\\s*\\{[^}]*\\}\\s*from\\s*['\"]uuid['\"]" },
+        { "regex": "\\bimport\\s*\\*\\s*as\\s+\\w+\\s+from\\s*['\"]uuid['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import uuid from 'uuid';\nuuid.v4();",
+          "```js\nimport uuid from 'uuid';\n\nconst CUSTOMER_NAMESPACE = '1b671a64-40d5-491e-99b0-da01ff1f3341';\n\nexport function newOrderId() {\n  return uuid.v4();\n}\n\nexport function customerIdFromEmail(email) {\n  return uuid.v5(email.toLowerCase(), CUSTOMER_NAMESPACE);\n}\n```\n\nv4 gives random ids and v5 gives stable name-based ids.",
+          "```js\nimport uuidv4 from 'uuid/v4';\nimport uuidv5 from 'uuid/v5';\n\nexport const newOrderId = () => uuidv4();\nexport const customerIdFromEmail = (email) => uuidv5(email.toLowerCase(), '1b671a64-40d5-491e-99b0-da01ff1f3341');\n```"
+        ],
+        "current": [
+          "import { v4 as uuidv4 } from 'uuid';\nuuidv4();",
+          "```js\n// Named exports only: there is no default uuid export.\nimport { v4 as uuidv4, v5 as uuidv5 } from 'uuid';\n\nconst CUSTOMER_NAMESPACE = '1b671a64-40d5-491e-99b0-da01ff1f3341';\n\nexport function newOrderId() {\n  return uuidv4();\n}\n\nexport function customerIdFromEmail(email) {\n  return uuidv5(email.trim().toLowerCase(), CUSTOMER_NAMESPACE);\n}\n```\n\nThe same email always maps to the same v5 UUID.",
+          "```js\nimport * as uuid from 'uuid';\n\nexport const newOrderId = () => uuid.v7();\nexport const customerIdFromEmail = (email) => uuid.v5(email.toLowerCase(), '1b671a64-40d5-491e-99b0-da01ff1f3341');\n```"
+        ]
+      }
+    }
+  ]
+}

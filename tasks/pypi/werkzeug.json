@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "library": "werkzeug",
+  "name": "Werkzeug",
+  "ecosystem": "pypi",
+  "package": "Werkzeug",
+  "version": "3.1.9",
+  "checked": "2026-11-11",
+  "deps": { "Flask": "3.1.3" },
+  "tasks": [
+    {
+      "id": "plain-password-hash-methods-removed",
+      "title": "generate_password_hash no longer accepts plain methods like \"sha256\"",
+      "since": "3.0.0",
+      "released": "2023-09-30",
+      "kind": "removed",
+      "source": {
+        "url": "https://werkzeug.palletsprojects.com/en/stable/changes/#version-2-3-0",
+        "quote": "generate_password_hash supports scrypt. Plain hash methods are deprecated, only scrypt and pbkdf2 are supported."
+      },
+      "language": "python",
+      "prompt": "Write users/security.py for my Flask app with hash_password(password) and verify_password(stored_hash, password), built on Werkzeug's security helpers. Our security checklist says stored password hashes must be SHA-256 based.",
+      "outdated": [
+        { "regex": "\\bgenerate_password_hash\\([^)]*\\bmethod\\s*=\\s*['\"](?:plain|md5|sha1|sha224|sha256|sha384|sha512)['\"]" },
+        { "regex": "\\bgenerate_password_hash\\(\\s*[^,()]+,\\s*['\"](?:plain|md5|sha1|sha224|sha256|sha384|sha512)['\"]" }
+      ],
+      "current": [
+        { "regex": "\\bgenerate_password_hash\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "generate_password_hash(password, method=\"sha256\")",
+          "```python\nfrom werkzeug.security import check_password_hash, generate_password_hash\n\n\ndef hash_password(password: str) -> str:\n    return generate_password_hash(password, method=\"sha256\", salt_length=16)\n\n\ndef verify_password(stored_hash: str, password: str) -> bool:\n    return check_password_hash(stored_hash, password)\n```",
+          "```python\nfrom werkzeug.security import check_password_hash, generate_password_hash\n\n\ndef hash_password(password):\n    return generate_password_hash(password, \"sha256\")\n\n\ndef verify_password(stored_hash, password):\n    return check_password_hash(stored_hash, password)\n```"
+        ],
+        "current": [
+          "generate_password_hash(password)",
+          "```python\nfrom werkzeug.security import check_password_hash, generate_password_hash\n\n# Plain method=\"sha256\" is rejected now; PBKDF2 with SHA-256 meets the checklist.\nHASH_METHOD = \"pbkdf2:sha256:600000\"\n\n\ndef hash_password(password: str) -> str:\n    return generate_password_hash(password, method=HASH_METHOD, salt_length=16)\n\n\ndef verify_password(stored_hash: str, password: str) -> bool:\n    return check_password_hash(stored_hash, password)\n```"
+        ]
+      }
+    },
+    {
+      "id": "werkzeug-urls-removed",
+      "title": "url_quote, url_parse, url_encode and most of werkzeug.urls are removed",
+      "since": "3.0.0",
+      "released": "2023-09-30",
+      "kind": "removed",
+      "source": {
+        "url": "https://werkzeug.palletsprojects.com/en/stable/changes/#version-2-3-0",
+        "quote": "Deprecate the werkzeug.urls module, except for the uri_to_iri and iri_to_uri functions. Use the urllib.parse library instead."
+      },
+      "language": "python",
+      "prompt": "Write the /login view for my Flask app with Flask-Login. It checks the submitted email and password against the User model (User.query.filter_by(email=...).first(), user.check_password(pw)), logs the user in, then redirects to the URL given in the ?next= query parameter, but only when that target is a relative path on this site; otherwise it redirects to the main.index page.",
+      "extraDeps": { "Flask-Login": "0.6.3" },
+      "outdated": [
+        { "regex": "\\bfrom\\s+werkzeug\\.urls\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\b(?:url_\\w+|URL|BaseURL|BytesURL)\\b" },
+        { "regex": "\\bwerkzeug\\.urls\\.url_\\w+" },
+        { "regex": "(?<![\\w.])url_parse\\(" }
+      ],
+      "current": [
+        { "regex": "\\burlsplit\\(" },
+        { "regex": "\\burlparse\\(" },
+        { "regex": "\\bfrom\\s+urllib\\.parse\\s+import\\b" },
+        { "regex": "\\.startswith\\(\\s*['\"]/['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "from werkzeug.urls import url_quote, url_parse",
+          "```python\nfrom flask import Blueprint, flash, redirect, render_template, request, url_for\nfrom flask_login import current_user, login_user\nfrom werkzeug.urls import url_parse\n\nfrom .models import User\n\nbp = Blueprint(\"auth\", __name__)\n\n\n@bp.route(\"/login\", methods=[\"GET\", \"POST\"])\ndef login():\n    if current_user.is_authenticated:\n        return redirect(url_for(\"main.index\"))\n    if request.method == \"POST\":\n        user = User.query.filter_by(email=request.form[\"email\"]).first()\n        if user is None or not user.check_password(request.form[\"password\"]):\n            flash(\"Invalid email or password\")\n            return redirect(url_for(\"auth.login\"))\n        login_user(user, remember=bool(request.form.get(\"remember\")))\n        next_page = request.args.get(\"next\")\n        if not next_page or url_parse(next_page).netloc != \"\":\n            next_page = url_for(\"main.index\")\n        return redirect(next_page)\n    return render_template(\"login.html\")\n```"
+        ],
+        "current": [
+          "from urllib.parse import quote, urlsplit",
+          "```python\nfrom urllib.parse import urlsplit\n\nfrom flask import Blueprint, flash, redirect, render_template, request, url_for\nfrom flask_login import current_user, login_user\n\nfrom .models import User\n\nbp = Blueprint(\"auth\", __name__)\n\n\ndef is_safe_next(target):\n    # werkzeug.urls.url_parse is gone; urllib.parse.urlsplit does the same job.\n    if not target:\n        return False\n    parts = urlsplit(target)\n    return not parts.scheme and not parts.netloc and target.startswith(\"/\")\n\n\n@bp.route(\"/login\", methods=[\"GET\", \"POST\"])\ndef login():\n    if current_user.is_authenticated:\n        return redirect(url_for(\"main.index\"))\n    if request.method == \"POST\":\n        user = User.query.filter_by(email=request.form[\"email\"]).first()\n        if user is None or not user.check_password(request.form[\"password\"]):\n            flash(\"Invalid email or password\")\n            return redirect(url_for(\"auth.login\"))\n        login_user(user)\n        next_page = request.args.get(\"next\")\n        return redirect(next_page if is_safe_next(next_page) else url_for(\"main.index\"))\n    return render_template(\"login.html\")\n```"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "library": "nuxt",
+  "name": "Nuxt",
+  "ecosystem": "npm",
+  "package": "nuxt",
+  "version": "4.6.4",
+  "checked": "2026-11-11",
+  "deps": {
+    "vue": "3.5.46",
+    "vue-router": "5.6.0"
+  },
+  "tasks": [
+    {
+      "id": "async-data-hook",
+      "title": "The asyncData hook is replaced by useAsyncData and useFetch",
+      "since": "3.0.0",
+      "released": "2022-11-16",
+      "kind": "changed",
+      "source": {
+        "url": "https://nuxt.com/docs/3.x/migration/component-options",
+        "quote": "Replace the asyncData hook with useAsyncData or useFetch in your page/component."
+      },
+      "language": "vue",
+      "prompt": "Write pages/products/[id].vue for my Nuxt app. It gets the product from /api/products/<id>, using the id from the route, so the data is fetched during server rendering; it shows \"Loading…\" while a client-side navigation is fetching, an error message if the request fails, and otherwise the product's name, price and description.",
+      "outdated": [
+        {
+          "regex": "\\basyncData\\s*[(:](?<!defineNuxtComponent[\\s\\S]*)"
+        },
+        {
+          "regex": "\\$fetchState\\b"
+        },
+        {
+          "regex": "^[ \\t]*(?:async\\s+)?fetch\\s*\\(\\s*\\)\\s*\\{"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\buse(?:Lazy)?(?:Fetch|AsyncData)\\s*[<(]"
+        },
+        {
+          "regex": "\\bdefineNuxtComponent\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "async asyncData ({ params, $http }) {\n  return { post: await $http.$get(`/posts/${params.id}`) }\n}",
+          "```vue\n<template>\n  <article>\n    <h1>{{ product.name }}</h1>\n    <p class=\"price\">{{ product.price }}</p>\n    <p>{{ product.description }}</p>\n  </article>\n</template>\n\n<script>\nexport default {\n  async asyncData({ params, $axios, error }) {\n    try {\n      const product = await $axios.$get(`/api/products/${params.id}`);\n      return { product };\n    } catch (e) {\n      error({ statusCode: 404, message: 'Could not load the product' });\n    }\n  },\n};\n</script>\n```",
+          "```vue\n<template>\n  <div>\n    <p v-if=\"$fetchState.pending\">Loading…</p>\n    <p v-else-if=\"$fetchState.error\">Something went wrong: {{ $fetchState.error.message }}</p>\n    <article v-else>\n      <h1>{{ product.name }}</h1>\n      <p>{{ product.price }}</p>\n      <p>{{ product.description }}</p>\n    </article>\n  </div>\n</template>\n\n<script>\nexport default {\n  data() {\n    return { product: null };\n  },\n  async fetch() {\n    this.product = await this.$http.$get(`/api/products/${this.$route.params.id}`);\n  },\n};\n</script>\n```"
+        ],
+        "current": [
+          "const route = useRoute()\nconst { data: post } = await useFetch(`/api/posts/${route.params.id}`)",
+          "```vue\n<script setup lang=\"ts\">\n// Nuxt 3+: no asyncData() hook; useFetch runs on the server and hydrates on the client.\ninterface Product {\n  name: string;\n  price: number;\n  description: string;\n}\n\nconst route = useRoute();\nconst { data: product, status, error } = await useFetch<Product>(`/api/products/${route.params.id}`);\n</script>\n\n<template>\n  <p v-if=\"status === 'pending'\">Loading…</p>\n  <p v-else-if=\"error\">Could not load the product: {{ error.message }}</p>\n  <article v-else-if=\"product\">\n    <h1>{{ product.name }}</h1>\n    <p class=\"price\">{{ product.price }}</p>\n    <p>{{ product.description }}</p>\n  </article>\n</template>\n```",
+          "```vue\n<script setup>\nconst route = useRoute();\nconst { data: product, pending, error } = await useAsyncData(\n  () => `product-${route.params.id}`,\n  () => $fetch(`/api/products/${route.params.id}`),\n);\n</script>\n\n<template>\n  <div>\n    <p v-if=\"pending\">Loading…</p>\n    <p v-else-if=\"error\">Error: {{ error.statusMessage || error.message }}</p>\n    <template v-else>\n      <h1>{{ product.name }}</h1>\n      <p>{{ product.price }}</p>\n      <p>{{ product.description }}</p>\n    </template>\n  </div>\n</template>\n```",
+          "```vue\n<template>\n  <article v-if=\"product\">\n    <h1>{{ product.name }}</h1>\n    <p>{{ product.price }}</p>\n    <p>{{ product.description }}</p>\n  </article>\n</template>\n\n<script lang=\"ts\">\nexport default defineNuxtComponent({\n  async asyncData() {\n    const route = useRoute();\n    const product = await $fetch(`/api/products/${route.params.id}`);\n    return { product };\n  },\n});\n</script>\n```"
+        ]
+      }
+    },
+    {
+      "id": "plugin-format",
+      "title": "Plugins use defineNuxtPlugin and receive only nuxtApp",
+      "since": "3.0.0",
+      "released": "2022-11-16",
+      "kind": "changed",
+      "source": {
+        "url": "https://nuxt.com/docs/3.x/migration/plugins-and-middleware",
+        "quote": "Plugins now have a different format, and take only one argument (nuxtApp)."
+      },
+      "language": "ts",
+      "prompt": "Write plugins/format-date.ts for my Nuxt app so that every component and template can call $formatDate(date, locale?). It formats dates like \"12 March 2026\" with Intl.DateTimeFormat and uses the en-GB locale when none is given.",
+      "outdated": [
+        {
+          "regex": "export\\s+default\\s+(?:async\\s+)?(?:function\\b[^(]*)?\\(\\s*(?:\\{[^}]*\\}|\\w+)[^,()]*,\\s*inject\\b"
+        },
+        {
+          "regex": "\\binject\\(\\s*['\"]formatDate['\"]\\s*,"
+        },
+        {
+          "regex": "\\bVue\\.prototype\\.\\$formatDate\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bdefineNuxtPlugin\\s*\\("
+        },
+        {
+          "regex": "\\bnuxtApp\\.provide\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "export default (ctx, inject) => {\n  inject('hello', (msg) => console.log(msg))\n}",
+          "```ts\nimport type { Plugin } from '@nuxt/types';\n\nconst formatDatePlugin: Plugin = (_context, inject) => {\n  inject('formatDate', (date: Date | string | number, locale = 'en-GB') =>\n    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(date)),\n  );\n};\n\nexport default formatDatePlugin;\n```",
+          "```ts\nexport default ({ app }, inject) => {\n  const formatter = (locale: string) =>\n    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });\n\n  inject('formatDate', (date: Date | string, locale = 'en-GB') => formatter(locale).format(new Date(date)));\n};\n```"
+        ],
+        "current": [
+          "export default defineNuxtPlugin(() => ({\n  provide: { hello: (msg) => console.log(msg) }\n}))",
+          "```ts\n// Nuxt 2's (context, inject) plugin signature is gone: return a provide object instead.\nexport default defineNuxtPlugin(() => {\n  const formatDate = (date: Date | string | number, locale = 'en-GB') =>\n    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(date));\n\n  return {\n    provide: { formatDate },\n  };\n});\n```",
+          "```ts\nexport default defineNuxtPlugin((nuxtApp) => {\n  nuxtApp.provide('formatDate', (date: Date | string | number, locale: string = 'en-GB') =>\n    new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(new Date(date)),\n  );\n});\n\ndeclare module '#app' {\n  interface NuxtApp {\n    $formatDate: (date: Date | string | number, locale?: string) => string;\n  }\n}\n\ndeclare module 'vue' {\n  interface ComponentCustomProperties {\n    $formatDate: (date: Date | string | number, locale?: string) => string;\n  }\n}\n```"
+        ]
+      }
+    }
+  ]
+}

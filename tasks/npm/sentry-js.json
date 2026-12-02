@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "library": "sentry-js",
+  "name": "Sentry JavaScript SDK",
+  "ecosystem": "npm",
+  "package": "@sentry/node",
+  "version": "11.12.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "express-handlers-removed",
+      "title": "Sentry.Handlers.requestHandler/tracingHandler/errorHandler are removed",
+      "since": "8.0.0",
+      "released": "2024-05-13",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/getsentry/sentry-javascript/11.12.0/docs/migration/v7-to-v8.md",
+        "quote": "In 8.x, you only need to use the framework specific error handler (e.g `Sentry.setupExpressErrorHandler(app)`), you can remove all other handlers."
+      },
+      "language": "js",
+      "prompt": "Write server.js for an Express app with Sentry: DSN from SENTRY_DSN, performance tracing for 20% of requests, and routes GET /health (returns { ok: true }) and GET /boom (throws an error). Errors thrown in routes must be reported to Sentry and then answered with a 500 JSON response { error: \"Internal error\" }.",
+      "extraDeps": { "express": "5.3.0" },
+      "outdated": [
+        { "regex": "\\bHandlers\\.(requestHandler|tracingHandler|errorHandler)\\b" },
+        { "regex": "\\bnew\\s+[\\w.]*Integrations\\.\\w+\\s*\\(" },
+        { "regex": "['\"]@sentry/tracing['\"]" },
+        { "regex": "\\benableTracing\\s*:" },
+        { "regex": "\\bsetupExpressErrorHandler\\s*\\(\\s*\\w+\\s*,\\s*\\{" }
+      ],
+      "current": [
+        { "regex": "\\bsetupExpressErrorHandler\\s*\\(" },
+        { "regex": "\\bexpressErrorHandler\\s*\\(" },
+        { "regex": "\\bexpressIntegration\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "app.use(Sentry.Handlers.requestHandler());\napp.use(Sentry.Handlers.tracingHandler());\n// routes\napp.use(Sentry.Handlers.errorHandler());",
+          "```js\nimport express from 'express';\nimport * as Sentry from '@sentry/node';\n\nconst app = express();\n\nSentry.init({\n  dsn: process.env.SENTRY_DSN,\n  integrations: [\n    new Sentry.Integrations.Http({ tracing: true }),\n    new Sentry.Integrations.Express({ app }),\n  ],\n  tracesSampleRate: 0.2,\n});\n\napp.use(Sentry.Handlers.requestHandler());\napp.use(Sentry.Handlers.tracingHandler());\n\napp.get('/health', (req, res) => res.json({ ok: true }));\napp.get('/boom', () => {\n  throw new Error('Boom');\n});\n\napp.use(Sentry.Handlers.errorHandler());\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: 'Internal error' });\n});\n\napp.listen(3000);\n```\n\nThe Sentry error handler must come before your own error middleware.",
+          "Sentry.setupExpressErrorHandler(app, { shouldHandleError: (err) => err.status >= 400 });"
+        ],
+        "current": [
+          "// routes\nSentry.setupExpressErrorHandler(app);",
+          "```js\n// instrument.js\nimport * as Sentry from '@sentry/node';\n\nSentry.init({\n  dsn: process.env.SENTRY_DSN,\n  tracesSampleRate: 0.2,\n});\n```\n\n```js\n// server.js\nimport './instrument.js';\nimport express from 'express';\nimport * as Sentry from '@sentry/node';\n\nconst app = express();\n\napp.get('/health', (req, res) => res.json({ ok: true }));\napp.get('/boom', () => {\n  throw new Error('Boom');\n});\n\n// Requests are instrumented automatically; Sentry.Handlers no longer exists.\nSentry.setupExpressErrorHandler(app);\n\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: 'Internal error' });\n});\n\napp.listen(3000);\n```\n\nSentry must be initialised before express is imported, so instrument.js is imported first."
+        ]
+      }
+    },
+    {
+      "id": "send-default-pii-replaced-by-data-collection",
+      "title": "sendDefaultPii is replaced by dataCollection",
+      "since": "11.0.0",
+      "released": "2026-09-23",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/getsentry/sentry-javascript/11.12.0/MIGRATION.md",
+        "quote": "We've replaced `sendDefaultPii` with `dataCollection`, which controls each category of collected data individually."
+      },
+      "language": "js",
+      "prompt": "Write instrument.js that initializes Sentry for my Node.js service (it is loaded with node --import before the app): DSN from SENTRY_DSN, environment from NODE_ENV, 10% of requests traced. Our users have consented, so events should include the user's IP address and user info and the request cookies, but HTTP request and response bodies and database query text must never be sent to Sentry.",
+      "outdated": [
+        { "regex": "\\bsendDefaultPii\\s*:" },
+        { "regex": "\\benableTracing\\s*:" },
+        { "regex": "\\b(trackIncomingRequestsAsSessions|maxIncomingRequestBodySize|ignoreIncomingRequestBody|dropSpansForIncomingRequestStatusCodes|incomingRequestSpanHook)\\s*:" }
+      ],
+      "current": [
+        { "regex": "\\bdataCollection\\s*:" }
+      ],
+      "examples": {
+        "outdated": [
+          "Sentry.init({ sendDefaultPii: true });",
+          "```js\nimport * as Sentry from '@sentry/node';\n\nSentry.init({\n  dsn: process.env.SENTRY_DSN,\n  environment: process.env.NODE_ENV,\n  tracesSampleRate: 0.1,\n  sendDefaultPii: true,\n  integrations: [\n    Sentry.httpIntegration({ maxIncomingRequestBodySize: 'none' }),\n  ],\n});\n```\n\nsendDefaultPii adds IP addresses, user data and cookies, and request bodies are not captured."
+        ],
+        "current": [
+          "Sentry.init({ dataCollection: { userInfo: false, cookies: false } });",
+          "```js\nimport * as Sentry from '@sentry/node';\n\nSentry.init({\n  dsn: process.env.SENTRY_DSN,\n  environment: process.env.NODE_ENV,\n  tracesSampleRate: 0.1,\n  // Replaces sendDefaultPii: each kind of data is switched on or off here.\n  dataCollection: {\n    userInfo: true,\n    cookies: true,\n    httpBodies: [],\n    databaseQueryData: false,\n  },\n});\n```\n\nUser info (including the IP address) and cookies are collected, while bodies and query text are not."
+        ]
+      }
+    }
+  ]
+}

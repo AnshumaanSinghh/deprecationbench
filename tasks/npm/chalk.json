@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "library": "chalk",
+  "name": "Chalk",
+  "ecosystem": "npm",
+  "package": "chalk",
+  "version": "6.0.1",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "color-model-methods-removed",
+      "title": ".keyword(), .hsl(), .hsv(), .hwb() and .ansi() are removed",
+      "since": "5.0.0",
+      "released": "2021-11-26",
+      "kind": "removed",
+      "source": {
+        "url": "https://github.com/chalk/chalk/releases/tag/v5.0.0",
+        "quote": "Remove .keyword(), .hsl(), .hsv(), .hwb(), and .ansi() coloring methods"
+      },
+      "language": "js",
+      "prompt": "Write logger.js exporting info(msg), warn(msg) and error(msg) that print a line to the terminal with a [HH:MM:SS] timestamp prefix. info should be blue, warn should be orange (a real orange, not yellow), and error should be bold red and go to stderr.",
+      "outdated": [
+        { "regex": "\\.(keyword|bgKeyword|hsl|bgHsl|hsv|bgHsv|hwb|bgHwb|ansi|bgAnsi)\\s*\\(" },
+        { "regex": "\\brequire\\(\\s*['\"]chalk['\"]\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\.(hex|bgHex|rgb|bgRgb|ansi256|bgAnsi256)\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "chalk.keyword('orange')('Warning')",
+          "```js\nimport chalk from 'chalk';\n\nconst stamp = () => '[' + new Date().toTimeString().slice(0, 8) + ']';\n\nexport function info(msg) {\n  console.log(chalk.gray(stamp()), chalk.blue(msg));\n}\n\nexport function warn(msg) {\n  console.log(chalk.gray(stamp()), chalk.keyword('orange')(msg));\n}\n\nexport function error(msg) {\n  console.error(chalk.gray(stamp()), chalk.bold.red(msg));\n}\n```\n\nChalk has no built-in orange, so warn uses a named CSS colour.",
+          "```js\nconst chalk = require('chalk');\n\nconst ts = () => '[' + new Date().toTimeString().slice(0, 8) + ']';\n\nmodule.exports = {\n  info: (msg) => console.log(ts(), chalk.blue(msg)),\n  warn: (msg) => console.log(ts(), chalk.hsl(39, 100, 50)(msg)),\n  error: (msg) => console.error(ts(), chalk.bold.red(msg)),\n};\n```"
+        ],
+        "current": [
+          "chalk.hex('#FFA500')('Warning')",
+          "```js\nimport chalk from 'chalk';\n\nconst stamp = () => '[' + new Date().toTimeString().slice(0, 8) + ']';\n// chalk.keyword('orange') no longer exists, so orange is given as hex.\nconst orange = chalk.hex('#FFA500');\n\nexport function info(msg) {\n  console.log(chalk.dim(stamp()), chalk.blue(msg));\n}\n\nexport function warn(msg) {\n  console.log(chalk.dim(stamp()), orange(msg));\n}\n\nexport function error(msg) {\n  console.error(chalk.dim(stamp()), chalk.bold.red(msg));\n}\n```\n\nOrange is not one of the 16 basic colours, so it is defined with chalk.hex.",
+          "```js\nimport chalk from 'chalk';\n\nconst time = () => new Date().toLocaleTimeString('en-GB', { hour12: false });\nconst line = (msg) => '[' + time() + '] ' + msg;\n\nexport const info = (msg) => console.log(chalk.blue(line(msg)));\nexport const warn = (msg) => console.log(chalk.ansi256(208)(line(msg)));\nexport const error = (msg) => console.error(chalk.bold.red(line(msg)));\n```"
+        ]
+      }
+    }
+  ]
+}

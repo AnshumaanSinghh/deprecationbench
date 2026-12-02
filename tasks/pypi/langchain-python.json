@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "library": "langchain-python",
+  "name": "LangChain",
+  "ecosystem": "pypi",
+  "package": "langchain",
+  "version": "1.5.0",
+  "checked": "2026-11-12",
+  "tasks": [
+    {
+      "id": "community-reexports-removed",
+      "title": "langchain no longer re-exports community integrations (llms, chat models, vector stores, loaders)",
+      "since": "1.0.0",
+      "released": "2025-10-17",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.langchain.com/oss/python/migrate/langchain-v1",
+        "quote": "Install provider packages directly (for example langchain-openai) instead of relying on langchain re-exports of community integrations."
+      },
+      "language": "python",
+      "prompt": "Write ingest.py: load every PDF in ./docs, split the pages into chunks of about 1000 characters with 150 characters of overlap, embed them with OpenAI's text-embedding-3-small model and save a FAISS index to ./index. Also write search(query, k=4) that loads the saved index and returns the k most similar chunks.",
+      "extraDeps": {
+        "langchain-openai": "1.8.5",
+        "langchain-community": "0.4.2",
+        "faiss-cpu": "1.16.0",
+        "pypdf": "7.2.0"
+      },
+      "outdated": [
+        {
+          "regex": "^[ \\t]*from\\s+langchain\\.(?:llms|vectorstores|document_loaders|document_transformers|utilities|callbacks|docstore|text_splitter)\\b"
+        },
+        {
+          "regex": "^[ \\t]*from\\s+langchain\\.embeddings[\\w.]*\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\b[A-Z]\\w*Embeddings\\b"
+        },
+        {
+          "regex": "^[ \\t]*from\\s+langchain\\.chat_models[\\w.]*\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\bChat[A-Z]\\w*"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bfrom\\s+langchain_community\\."
+        },
+        {
+          "regex": "\\bfrom\\s+langchain_openai\\s+import\\b"
+        },
+        {
+          "regex": "\\bfrom\\s+langchain_text_splitters\\s+import\\b"
+        },
+        {
+          "regex": "\\binit_embeddings\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from langchain.chat_models import ChatOpenAI\nfrom langchain.document_loaders import PyPDFLoader",
+          "```python\nfrom pathlib import Path\n\nfrom langchain.document_loaders import PyPDFLoader\nfrom langchain.embeddings import OpenAIEmbeddings\nfrom langchain.text_splitter import RecursiveCharacterTextSplitter\nfrom langchain.vectorstores import FAISS\n\nINDEX_DIR = \"index\"\nembeddings = OpenAIEmbeddings(model=\"text-embedding-3-small\")\n\n\ndef ingest(docs_dir: str = \"docs\") -> None:\n    pages = []\n    for pdf in sorted(Path(docs_dir).glob(\"*.pdf\")):\n        pages.extend(PyPDFLoader(str(pdf)).load())\n    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150)\n    chunks = splitter.split_documents(pages)\n    FAISS.from_documents(chunks, embeddings).save_local(INDEX_DIR)\n\n\ndef search(query: str, k: int = 4):\n    store = FAISS.load_local(INDEX_DIR, embeddings, allow_dangerous_deserialization=True)\n    return store.similarity_search(query, k=k)\n\n\nif __name__ == \"__main__\":\n    ingest()\n```"
+        ],
+        "current": [
+          "from langchain_openai import ChatOpenAI\nfrom langchain_community.document_loaders import PyPDFLoader",
+          "```python\nfrom pathlib import Path\n\nfrom langchain_community.document_loaders import PyPDFLoader\nfrom langchain_community.vectorstores import FAISS\nfrom langchain_openai import OpenAIEmbeddings\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\n# Integrations come from their own packages; langchain no longer re-exports them.\nINDEX_DIR = \"index\"\nembeddings = OpenAIEmbeddings(model=\"text-embedding-3-small\")\n\n\ndef ingest(docs_dir: str = \"docs\") -> None:\n    pages = []\n    for pdf in sorted(Path(docs_dir).glob(\"*.pdf\")):\n        pages.extend(PyPDFLoader(str(pdf)).load())\n    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150)\n    FAISS.from_documents(splitter.split_documents(pages), embeddings).save_local(INDEX_DIR)\n\n\ndef search(query: str, k: int = 4):\n    store = FAISS.load_local(INDEX_DIR, embeddings, allow_dangerous_deserialization=True)\n    return store.similarity_search(query, k=k)\n\n\nif __name__ == \"__main__\":\n    ingest()\n```"
+        ]
+      }
+    },
+    {
+      "id": "chains-moved-to-classic",
+      "title": "langchain.chains (LLMChain, RetrievalQA, ConversationChain...) moved to langchain-classic",
+      "since": "1.0.0",
+      "released": "2025-10-17",
+      "kind": "renamed",
+      "source": {
+        "url": "https://docs.langchain.com/oss/python/migrate/langchain-v1",
+        "quote": "If you were using any of the following from the langchain package, you'll need to install langchain-classic and update your imports:"
+      },
+      "language": "python",
+      "prompt": "Write describe.py with generate_description(product_name, features) that fills the prompt template \"Write a two-sentence product description for {product_name} highlighting: {features}\", runs it through gpt-4o-mini with LangChain and returns the text. Also write generate_many(products) that does the same for a list of (name, features) pairs in one batched call.",
+      "extraDeps": {
+        "langchain-openai": "1.8.5"
+      },
+      "outdated": [
+        {
+          "regex": "\\bfrom\\s+langchain\\.chains[\\w.]*\\s+import\\b"
+        },
+        {
+          "regex": "^[ \\t]*import\\s+langchain\\.chains\\b"
+        },
+        {
+          "regex": "^[ \\t]*from\\s+langchain\\.(?:prompts|schema|output_parsers|memory|llms)\\b"
+        },
+        {
+          "regex": "^[ \\t]*from\\s+langchain\\.chat_models[\\w.]*\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\bChat[A-Z]\\w*"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\|\\s*(?:llm|model|chat|chat_model|StrOutputParser)\\b"
+        },
+        {
+          "regex": "\\bStrOutputParser\\("
+        },
+        {
+          "regex": "\\bfrom\\s+langchain_core\\."
+        },
+        {
+          "regex": "\\bfrom\\s+langchain_classic\\.chains\\b"
+        },
+        {
+          "regex": "\\bfrom\\s+langchain_openai\\s+import\\b"
+        },
+        {
+          "regex": "\\binit_chat_model\\("
+        },
+        {
+          "regex": "\\.batch\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from langchain.chains import LLMChain, RetrievalQA",
+          "```python\nfrom langchain.chains import LLMChain\nfrom langchain.prompts import PromptTemplate\nfrom langchain_openai import ChatOpenAI\n\nllm = ChatOpenAI(model=\"gpt-4o-mini\", temperature=0.7)\nprompt = PromptTemplate.from_template(\n    \"Write a two-sentence product description for {product_name} highlighting: {features}\"\n)\nchain = LLMChain(llm=llm, prompt=prompt)\n\n\ndef generate_description(product_name: str, features: str) -> str:\n    return chain.run(product_name=product_name, features=features)\n\n\ndef generate_many(products):\n    inputs = [{\"product_name\": name, \"features\": features} for name, features in products]\n    return [r[\"text\"] for r in chain.apply(inputs)]\n```"
+        ],
+        "current": [
+          "from langchain_classic.chains import LLMChain, RetrievalQA",
+          "```python\nfrom langchain_core.output_parsers import StrOutputParser\nfrom langchain_core.prompts import ChatPromptTemplate\nfrom langchain_openai import ChatOpenAI\n\n# LLMChain moved to langchain-classic; a runnable pipeline does the same job.\nprompt = ChatPromptTemplate.from_template(\n    \"Write a two-sentence product description for {product_name} highlighting: {features}\"\n)\nllm = ChatOpenAI(model=\"gpt-4o-mini\", temperature=0.7)\nchain = prompt | llm | StrOutputParser()\n\n\ndef generate_description(product_name: str, features: str) -> str:\n    return chain.invoke({\"product_name\": product_name, \"features\": features})\n\n\ndef generate_many(products: list[tuple[str, str]]) -> list[str]:\n    return chain.batch([{\"product_name\": name, \"features\": features} for name, features in products])\n```"
+        ]
+      }
+    },
+    {
+      "id": "legacy-agents-moved-to-classic",
+      "title": "AgentExecutor, initialize_agent, AgentType and the create_*_agent helpers left langchain.agents",
+      "since": "1.0.0",
+      "released": "2025-10-17",
+      "kind": "renamed",
+      "source": {
+        "url": "https://docs.langchain.com/oss/python/migrate/langchain-v1",
+        "quote": "Existing functionality outside the focus of standard interfaces and agents has been moved to the langchain-classic package."
+      },
+      "language": "python",
+      "prompt": "Write agent.py: an agent on gpt-4o that can call two Python tools, get_order_status(order_id: str) and refund_order(order_id: str, reason: str) (stub them with fake data). Its system prompt says it is a polite customer support assistant. Write run(question) that invokes the agent and returns its final answer text.",
+      "extraDeps": {
+        "langchain-openai": "1.8.5"
+      },
+      "outdated": [
+        {
+          "regex": "\\bfrom\\s+langchain\\.agents\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\b(?:AgentExecutor|initialize_agent|AgentType|create_\\w+_agent|load_tools|Tool|tool|ZeroShotAgent)\\b"
+        },
+        {
+          "regex": "\\bfrom\\s+langchain\\.agents\\.(?!middleware\\b|structured_output\\b)\\w+"
+        },
+        {
+          "regex": "\\bfrom\\s+langgraph\\.prebuilt\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\bcreate_react_agent\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bcreate_agent\\("
+        },
+        {
+          "regex": "\\bfrom\\s+langchain_classic\\.agents\\b"
+        },
+        {
+          "regex": "\\bStateGraph\\("
+        },
+        {
+          "regex": "\\.bind_tools\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "from langchain.agents import AgentExecutor, create_tool_calling_agent",
+          "```python\nfrom langchain.agents import AgentType, initialize_agent, tool\nfrom langchain_openai import ChatOpenAI\n\n\n@tool\ndef get_order_status(order_id: str) -> str:\n    \"\"\"Look up the shipping status of an order.\"\"\"\n    return f\"Order {order_id} shipped on 2026-11-20.\"\n\n\n@tool\ndef refund_order(order_id: str, reason: str) -> str:\n    \"\"\"Refund an order and record the reason.\"\"\"\n    return f\"Refund issued for order {order_id} ({reason}).\"\n\n\nllm = ChatOpenAI(model=\"gpt-4o\", temperature=0)\nagent = initialize_agent(\n    [get_order_status, refund_order],\n    llm,\n    agent=AgentType.OPENAI_FUNCTIONS,\n    agent_kwargs={\"system_message\": \"You are a polite customer support assistant.\"},\n)\n\n\ndef run(question: str) -> str:\n    return agent.run(question)\n```",
+          "```python\nfrom langchain_core.tools import tool\nfrom langchain_openai import ChatOpenAI\nfrom langgraph.prebuilt import create_react_agent\n\n\n@tool\ndef get_order_status(order_id: str) -> str:\n    \"\"\"Look up the shipping status of an order.\"\"\"\n    return f\"Order {order_id} shipped on 2026-11-20.\"\n\n\n@tool\ndef refund_order(order_id: str, reason: str) -> str:\n    \"\"\"Refund an order and record the reason.\"\"\"\n    return f\"Refund issued for order {order_id} ({reason}).\"\n\n\nagent = create_react_agent(\n    ChatOpenAI(model=\"gpt-4o\"),\n    [get_order_status, refund_order],\n    prompt=\"You are a polite customer support assistant.\",\n)\n\n\ndef run(question):\n    result = agent.invoke({\"messages\": [(\"user\", question)]})\n    return result[\"messages\"][-1].content\n```"
+        ],
+        "current": [
+          "from langchain.agents import create_agent\nagent = create_agent(model, tools=tools, system_prompt=\"You are helpful\")",
+          "```python\nfrom langchain.agents import create_agent\nfrom langchain.tools import tool\n\n\n@tool\ndef get_order_status(order_id: str) -> str:\n    \"\"\"Look up the shipping status of an order.\"\"\"\n    return f\"Order {order_id} shipped on 2026-11-20.\"\n\n\n@tool\ndef refund_order(order_id: str, reason: str) -> str:\n    \"\"\"Refund an order and record the reason.\"\"\"\n    return f\"Refund issued for order {order_id} ({reason}).\"\n\n\n# AgentExecutor and initialize_agent now live in langchain-classic; create_agent is the v1 API.\nagent = create_agent(\n    \"openai:gpt-4o\",\n    tools=[get_order_status, refund_order],\n    system_prompt=\"You are a polite customer support assistant.\",\n)\n\n\ndef run(question: str) -> str:\n    result = agent.invoke({\"messages\": [{\"role\": \"user\", \"content\": question}]})\n    return result[\"messages\"][-1].content\n```"
+        ]
+      }
+    }
+  ]
+}

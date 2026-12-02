@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "library": "storybook",
+  "name": "Storybook",
+  "ecosystem": "npm",
+  "package": "storybook",
+  "version": "10.6.7",
+  "checked": "2026-11-11",
+  "deps": { "@storybook/react-vite": "10.6.7", "react": "19.3.1", "react-dom": "19.3.1", "vite": "8.4.0" },
+  "tasks": [
+    {
+      "id": "essentials-addons-moved-to-core",
+      "title": "@storybook/addon-essentials is removed; its addons are built into Storybook",
+      "since": "9.0.0",
+      "released": "2025-05-28",
+      "kind": "removed",
+      "source": {
+        "url": "https://storybook.js.org/docs/9/releases/migration-guide",
+        "quote": "Essential addons moved to core"
+      },
+      "language": "ts",
+      "prompt": "Write .storybook/main.ts for my React + Vite project. Stories sit next to the components as src/**/*.stories.tsx, and MDX docs are in src/**/*.mdx. The Storybook UI needs controls, actions, viewport and background switching, auto-generated docs pages and accessibility checks. Static files are served from public/.",
+      "extraDeps": { "@storybook/addon-a11y": "10.6.7", "@storybook/addon-docs": "10.6.7" },
+      "outdated": [
+        { "regex": "['\"]@storybook/addon-(essentials|interactions|actions|controls|viewport|backgrounds|toolbars|measure|outline|highlight)['\"]" }
+      ],
+      "current": [
+        { "regex": "['\"]@storybook/addon-(docs|a11y)['\"]" },
+        { "regex": "\\bframework\\s*:\\s*(\\{\\s*name\\s*:\\s*)?['\"]@storybook/[\\w-]+['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "addons: ['@storybook/addon-essentials', '@storybook/addon-interactions'],",
+          "```ts\nimport type { StorybookConfig } from '@storybook/react-vite';\n\nconst config: StorybookConfig = {\n  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],\n  addons: [\n    '@storybook/addon-essentials',\n    '@storybook/addon-interactions',\n    '@storybook/addon-a11y',\n  ],\n  framework: {\n    name: '@storybook/react-vite',\n    options: {},\n  },\n  staticDirs: ['../public'],\n};\n\nexport default config;\n```\n\naddon-essentials bundles controls, actions, viewport, backgrounds and docs."
+        ],
+        "current": [
+          "addons: ['@storybook/addon-docs'],",
+          "```ts\nimport type { StorybookConfig } from '@storybook/react-vite';\n\nconst config: StorybookConfig = {\n  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],\n  // Controls, actions, viewport and backgrounds are built in; addon-essentials is gone.\n  addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],\n  framework: '@storybook/react-vite',\n  staticDirs: ['../public'],\n};\n\nexport default config;\n```\n\nOnly docs and a11y need to be listed; the other panels ship with Storybook itself."
+        ]
+      }
+    },
+    {
+      "id": "packages-consolidated-into-storybook",
+      "title": "@storybook/test, addon-actions, manager-api, preview-api and theming move into the storybook package",
+      "since": "9.0.0",
+      "released": "2025-05-28",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/storybookjs/storybook/main/MIGRATION.md",
+        "quote": "The following packages have been consolidated into the main `storybook` package"
+      },
+      "language": "tsx",
+      "prompt": "Write LoginForm.stories.tsx for my LoginForm component (default export of ./LoginForm.tsx, prop onSubmit(email, password)). Add a Default story and a FilledIn story whose play function types an email and a password, clicks the \"Sign in\" button, and asserts that onSubmit was called with those two values.",
+      "outdated": [
+        { "regex": "['\"]@storybook/(test|testing-library|jest|addon-actions|manager-api|preview-api|theming|addons|api|client-api|blocks)['\"]" },
+        { "regex": "\\bComponent(Story|StoryObj|StoryFn|Meta)\\b" },
+        { "regex": "\\bstoriesOf\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "['\"]storybook/(test|actions|manager-api|preview-api|theming|viewport|highlight)['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { fn, expect } from '@storybook/test';\nimport { action } from '@storybook/addon-actions';",
+          "```tsx\nimport type { Meta, StoryObj } from '@storybook/react';\nimport { expect, fn, userEvent, within } from '@storybook/test';\nimport LoginForm from './LoginForm';\n\nconst meta = {\n  component: LoginForm,\n  args: { onSubmit: fn() },\n} satisfies Meta<typeof LoginForm>;\n\nexport default meta;\ntype Story = StoryObj<typeof meta>;\n\nexport const Default: Story = {};\n\nexport const FilledIn: Story = {\n  play: async ({ canvasElement, args }) => {\n    const canvas = within(canvasElement);\n    await userEvent.type(canvas.getByLabelText(/email/i), 'ana@example.com');\n    await userEvent.type(canvas.getByLabelText(/password/i), 'hunter2');\n    await userEvent.click(canvas.getByRole('button', { name: 'Sign in' }));\n    await expect(args.onSubmit).toHaveBeenCalledWith('ana@example.com', 'hunter2');\n  },\n};\n```\n\nfn() creates a spy for onSubmit that the play function can assert on.",
+          "```tsx\nimport { ComponentMeta, ComponentStory } from '@storybook/react';\nimport { userEvent, within } from '@storybook/testing-library';\nimport { expect } from '@storybook/jest';\nimport LoginForm from './LoginForm';\n\nexport default { component: LoginForm, argTypes: { onSubmit: { action: 'submitted' } } } as ComponentMeta<typeof LoginForm>;\n\nconst Template: ComponentStory<typeof LoginForm> = (args) => <LoginForm {...args} />;\n\nexport const Default = Template.bind({});\n\nexport const FilledIn = Template.bind({});\nFilledIn.play = async ({ canvasElement, args }) => {\n  const canvas = within(canvasElement);\n  await userEvent.type(canvas.getByLabelText('Email'), 'ana@example.com');\n  await userEvent.type(canvas.getByLabelText('Password'), 'hunter2');\n  await userEvent.click(canvas.getByRole('button', { name: 'Sign in' }));\n  await expect(args.onSubmit).toHaveBeenCalledWith('ana@example.com', 'hunter2');\n};\n```"
+        ],
+        "current": [
+          "import { fn, expect } from 'storybook/test';\nimport { action } from 'storybook/actions';",
+          "```tsx\nimport type { Meta, StoryObj } from '@storybook/react-vite';\n// The test utilities now live in the storybook package itself.\nimport { expect, fn } from 'storybook/test';\nimport LoginForm from './LoginForm';\n\nconst meta = {\n  component: LoginForm,\n  args: { onSubmit: fn() },\n} satisfies Meta<typeof LoginForm>;\n\nexport default meta;\ntype Story = StoryObj<typeof meta>;\n\nexport const Default: Story = {};\n\nexport const FilledIn: Story = {\n  play: async ({ canvas, userEvent, args }) => {\n    await userEvent.type(canvas.getByLabelText(/email/i), 'ana@example.com');\n    await userEvent.type(canvas.getByLabelText(/password/i), 'hunter2');\n    await userEvent.click(canvas.getByRole('button', { name: 'Sign in' }));\n    await expect(args.onSubmit).toHaveBeenCalledWith('ana@example.com', 'hunter2');\n  },\n};\n```\n\nThe play function gets canvas and userEvent from its context, and expect and fn come from storybook/test."
+        ]
+      }
+    }
+  ]
+}

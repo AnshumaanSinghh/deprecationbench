@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "library": "apollo-server",
+  "name": "Apollo Server",
+  "ecosystem": "npm",
+  "package": "@apollo/server",
+  "version": "5.5.1",
+  "checked": "2026-11-11",
+  "deps": { "graphql": "16.15.0" },
+  "tasks": [
+    {
+      "id": "apollo-server-package-to-standalone",
+      "title": "The apollo-server package is replaced by @apollo/server and startStandaloneServer",
+      "since": "4.0.0",
+      "released": "2022-10-10",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/apollographql/apollo-server/version-4/docs/source/migration.mdx",
+        "quote": "If you used the \"batteries included\" `apollo-server` package in Apollo Server 3, use the `startStandaloneServer` function in Apollo Server 4."
+      },
+      "language": "js",
+      "prompt": "Write server.js: a GraphQL server listening on port 4000 with a `books` query that returns a hard-coded list of books, each with a title and an author. Log the server's URL once it is running.",
+      "outdated": [
+        { "regex": "(?:\\bfrom\\s*|\\brequire\\(\\s*)['\"]apollo-server[\\w-]*['\"]" }
+      ],
+      "current": [
+        { "regex": "['\"]@apollo/server/standalone['\"]" },
+        { "regex": "\\bstartStandaloneServer\\s*\\(" },
+        { "regex": "['\"]@as-integrations/[\\w-]+['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "const { ApolloServer } = require('apollo-server');\nconst server = new ApolloServer({ typeDefs, resolvers });\nconst { url } = await server.listen(4000);",
+          "```js\nimport { ApolloServer, gql } from 'apollo-server';\n\nconst typeDefs = gql`\n  type Book {\n    title: String\n    author: String\n  }\n\n  type Query {\n    books: [Book]\n  }\n`;\n\nconst books = [\n  { title: 'The Awakening', author: 'Kate Chopin' },\n  { title: 'City of Glass', author: 'Paul Auster' },\n];\n\nconst resolvers = {\n  Query: {\n    books: () => books,\n  },\n};\n\nconst server = new ApolloServer({ typeDefs, resolvers });\n\nserver.listen({ port: 4000 }).then(({ url }) => {\n  console.log(`Server ready at ${url}`);\n});\n```"
+        ],
+        "current": [
+          "const { ApolloServer } = require('@apollo/server');\nconst { startStandaloneServer } = require('@apollo/server/standalone');\nconst server = new ApolloServer({ typeDefs, resolvers });\nconst { url } = await startStandaloneServer(server, { listen: { port: 4000 } });",
+          "```js\nimport { ApolloServer } from '@apollo/server';\nimport { startStandaloneServer } from '@apollo/server/standalone';\n\nconst typeDefs = `#graphql\n  type Book {\n    title: String\n    author: String\n  }\n\n  type Query {\n    books: [Book]\n  }\n`;\n\nconst books = [\n  { title: 'The Awakening', author: 'Kate Chopin' },\n  { title: 'City of Glass', author: 'Paul Auster' },\n];\n\nconst resolvers = {\n  Query: {\n    books: () => books,\n  },\n};\n\nconst server = new ApolloServer({ typeDefs, resolvers });\n\n// replaces server.listen() from the old apollo-server package\nconst { url } = await startStandaloneServer(server, { listen: { port: 4000 } });\nconsole.log(`Server ready at ${url}`);\n```"
+        ]
+      }
+    },
+    {
+      "id": "express4-middleware-separate-package",
+      "title": "expressMiddleware is no longer in @apollo/server/express4",
+      "since": "5.0.0",
+      "released": "2025-07-17",
+      "kind": "renamed",
+      "source": {
+        "url": "https://www.apollographql.com/docs/apollo-server/migration",
+        "quote": "In Apollo Server 5, integrating with Express works the same way as integrating with any other web framework: you need to install a separate integration package."
+      },
+      "language": "js",
+      "prompt": "I already have an Express app in app.js (exported as `app`). Write graphql.js with an async setupGraphQL(app) function that starts a GraphQL server using the typeDefs and resolvers exported from ./schema.js and mounts it at /graphql with CORS and JSON body parsing. The context of each request should contain `user`, taken from `await getUser(req.headers.authorization)` (imported from ./auth.js).",
+      "extraDeps": { "cors": "2.8.6", "express": "5.3.0" },
+      "outdated": [
+        { "regex": "['\"]@apollo/server/express4['\"]" },
+        { "regex": "['\"]apollo-server[\\w-]*['\"]" },
+        { "regex": "\\.(?:applyMiddleware|getMiddleware)\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "['\"]@as-integrations/express[45]['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { expressMiddleware } from '@apollo/server/express4';",
+          "```js\nimport cors from 'cors';\nimport express from 'express';\nimport { ApolloServer } from '@apollo/server';\nimport { expressMiddleware } from '@apollo/server/express4';\nimport { typeDefs, resolvers } from './schema.js';\nimport { getUser } from './auth.js';\n\nexport async function setupGraphQL(app) {\n  const server = new ApolloServer({ typeDefs, resolvers });\n  await server.start();\n\n  app.use(\n    '/graphql',\n    cors(),\n    express.json(),\n    expressMiddleware(server, {\n      context: async ({ req }) => ({ user: await getUser(req.headers.authorization) }),\n    }),\n  );\n}\n```",
+          "```js\nimport { ApolloServer } from 'apollo-server-express';\nimport { typeDefs, resolvers } from './schema.js';\nimport { getUser } from './auth.js';\n\nexport async function setupGraphQL(app) {\n  const server = new ApolloServer({\n    typeDefs,\n    resolvers,\n    context: async ({ req }) => ({ user: await getUser(req.headers.authorization) }),\n  });\n  await server.start();\n  server.applyMiddleware({ app, path: '/graphql', cors: true });\n}\n```"
+        ],
+        "current": [
+          "import { expressMiddleware } from '@as-integrations/express5';",
+          "```js\nimport cors from 'cors';\nimport express from 'express';\nimport { ApolloServer } from '@apollo/server';\n// Apollo Server 5 ships the Express integration as a separate package\n// (it used to be '@apollo/server/express4')\nimport { expressMiddleware } from '@as-integrations/express5';\nimport { typeDefs, resolvers } from './schema.js';\nimport { getUser } from './auth.js';\n\nexport async function setupGraphQL(app) {\n  const server = new ApolloServer({ typeDefs, resolvers });\n  await server.start();\n\n  app.use(\n    '/graphql',\n    cors(),\n    express.json(),\n    expressMiddleware(server, {\n      context: async ({ req }) => ({\n        user: await getUser(req.headers.authorization),\n      }),\n    }),\n  );\n\n  return server;\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "built-in-error-classes-removed",
+      "title": "AuthenticationError, ForbiddenError, UserInputError and the other error classes are removed",
+      "since": "4.0.0",
+      "released": "2022-10-10",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/apollographql/apollo-server/version-4/docs/source/migration.mdx",
+        "quote": "In Apollo Server 4, ApolloError no longer exists, so Apollo Server doesn't export specific error classes."
+      },
+      "language": "js",
+      "prompt": "Write resolvers.js for my GraphQL API: a `me` query that returns context.user, and an `updateProfile(name: String!)` mutation that saves the name with `await db.users.update(context.user.id, { name })` and returns the updated user. If nobody is logged in, both must fail with an error the client can recognise as unauthenticated, and updateProfile must reject an empty name with an error the client can recognise as bad user input.",
+      "outdated": [
+        { "regex": "\\bimport\\s*\\{[^}]*\\b(?:AuthenticationError|ForbiddenError|UserInputError|ValidationError|ApolloError|toApolloError)\\b[^}]*\\}\\s*from\\s*['\"](?:apollo-server|@apollo/server)[\\w/-]*['\"]" },
+        { "regex": "\\{[^}]*\\b(?:AuthenticationError|ForbiddenError|UserInputError|ValidationError|ApolloError)\\b[^}]*\\}\\s*=\\s*require\\(\\s*['\"](?:apollo-server|@apollo/server)[\\w/-]*['\"]" },
+        { "regex": "\\bnew\\s+ApolloError\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "\\bnew\\s+GraphQLError\\s*\\(" },
+        { "regex": "\\bextends\\s+GraphQLError\\b" },
+        { "regex": "\\bApolloServerErrorCode\\." }
+      ],
+      "examples": {
+        "outdated": [
+          "import { ForbiddenError } from 'apollo-server-errors';\nthrow new ForbiddenError('my message', { myExtension: 'foo' });",
+          "```js\nimport { AuthenticationError, UserInputError } from 'apollo-server-express';\nimport { db } from './db.js';\n\nexport const resolvers = {\n  Query: {\n    me: (_parent, _args, context) => {\n      if (!context.user) throw new AuthenticationError('You must be logged in');\n      return context.user;\n    },\n  },\n  Mutation: {\n    updateProfile: async (_parent, { name }, context) => {\n      if (!context.user) throw new AuthenticationError('You must be logged in');\n      if (!name.trim()) throw new UserInputError('Name cannot be empty', { argumentName: 'name' });\n      return db.users.update(context.user.id, { name });\n    },\n  },\n};\n```",
+          "```js\nconst { ApolloError } = require('apollo-server');\n\nmodule.exports = {\n  Query: {\n    me: (_, __, { user }) => {\n      if (!user) throw new ApolloError('Not authenticated', 'UNAUTHENTICATED');\n      return user;\n    },\n  },\n};\n```"
+        ],
+        "current": [
+          "throw new GraphQLError('my message', { extensions: { code: 'FORBIDDEN', myExtension: 'foo' } });",
+          "```js\nimport { GraphQLError } from 'graphql';\nimport { db } from './db.js';\n\n// Apollo Server no longer exports AuthenticationError or UserInputError:\n// throw a GraphQLError with an extensions.code instead.\nfunction requireUser(context) {\n  if (!context.user) {\n    throw new GraphQLError('You must be logged in', {\n      extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } },\n    });\n  }\n  return context.user;\n}\n\nexport const resolvers = {\n  Query: {\n    me: (_parent, _args, context) => requireUser(context),\n  },\n  Mutation: {\n    updateProfile: async (_parent, { name }, context) => {\n      const user = requireUser(context);\n      if (!name.trim()) {\n        throw new GraphQLError('Name cannot be empty', {\n          extensions: { code: 'BAD_USER_INPUT', argumentName: 'name' },\n        });\n      }\n      return db.users.update(user.id, { name });\n    },\n  },\n};\n```",
+          "```js\nimport { GraphQLError } from 'graphql';\nimport { ApolloServerErrorCode } from '@apollo/server/errors';\n\nclass AuthenticationError extends GraphQLError {\n  constructor(message = 'Not authenticated') {\n    super(message, { extensions: { code: 'UNAUTHENTICATED' } });\n  }\n}\n\nexport const resolvers = {\n  Query: {\n    me: (_, __, ctx) => {\n      if (!ctx.user) throw new AuthenticationError();\n      return ctx.user;\n    },\n  },\n  Mutation: {\n    updateProfile: async (_, { name }, ctx) => {\n      if (!ctx.user) throw new AuthenticationError();\n      if (!name) throw new GraphQLError('Name is required', { extensions: { code: ApolloServerErrorCode.BAD_USER_INPUT } });\n      return db.users.update(ctx.user.id, { name });\n    },\n  },\n};\n```"
+        ]
+      }
+    }
+  ]
+}

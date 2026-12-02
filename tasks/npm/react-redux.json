@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "library": "react-redux",
+  "name": "React Redux",
+  "ecosystem": "npm",
+  "package": "react-redux",
+  "version": "9.3.1",
+  "checked": "2026-11-12",
+  "deps": { "@reduxjs/toolkit": "2.16.0", "react": "19.3.1", "react-dom": "19.3.1" },
+  "tasks": [
+    {
+      "id": "default-root-state-removed",
+      "title": "TypeScript: DefaultRootState is removed and state defaults to unknown",
+      "since": "8.0.0",
+      "released": "2022-04-16",
+      "kind": "removed",
+      "source": {
+        "url": "https://github.com/reduxjs/react-redux/releases/tag/v8.0.0",
+        "quote": "Now that React-Redux itself is written in TS, we've opted to remove the DefaultRootState type entirely. State generics now default to unknown instead."
+      },
+      "language": "tsx",
+      "prompt": "My Redux store is created with configureStore in src/app/store.ts, which exports `store`. Set up the TypeScript typing once so that every component reading from the store gets the real state type and dispatch accepts thunks. Then write src/components/CartBadge.tsx: it shows the number of items in state.cart.items and has a button that dispatches clearCart() from ../features/cart/cartSlice.",
+      "extraDeps": { "typescript": "7.0.2" },
+      "outdated": [
+        { "regex": "\\bDefaultRootState\\b" }
+      ],
+      "current": [
+        { "regex": "\\buseSelector\\.withTypes\\s*<" },
+        { "regex": "\\bTypedUseSelectorHook\\s*<" },
+        { "regex": "\\buseSelector\\s*<\\s*RootState\\b" },
+        { "regex": "\\(\\s*[\\w$]+\\s*:\\s*RootState\\s*\\)" }
+      ],
+      "examples": {
+        "outdated": [
+          "declare module 'react-redux' {\n  interface DefaultRootState extends RootState {}\n}",
+          "```tsx\n// src/app/store.ts (additions)\nexport type RootState = ReturnType<typeof store.getState>;\nexport type AppDispatch = typeof store.dispatch;\n\n// src/types/react-redux.d.ts\nimport 'react-redux';\nimport type { RootState } from '../app/store';\n\ndeclare module 'react-redux' {\n  interface DefaultRootState extends RootState {}\n}\n\n// src/components/CartBadge.tsx\nimport { useDispatch, useSelector } from 'react-redux';\nimport type { AppDispatch } from '../app/store';\nimport { clearCart } from '../features/cart/cartSlice';\n\nexport default function CartBadge() {\n  const count = useSelector((state) => state.cart.items.length);\n  const dispatch = useDispatch<AppDispatch>();\n  return (\n    <div>\n      <span className=\"badge\">{count}</span>\n      <button onClick={() => dispatch(clearCart())}>Clear</button>\n    </div>\n  );\n}\n```"
+        ],
+        "current": [
+          "export const useAppSelector = useSelector.withTypes<RootState>();",
+          "```tsx\n// src/app/store.ts (additions)\nexport type RootState = ReturnType<typeof store.getState>;\nexport type AppDispatch = typeof store.dispatch;\n\n// src/app/hooks.ts\n// pre-typed hooks instead of augmenting DefaultRootState globally\nimport { useDispatch, useSelector } from 'react-redux';\nimport type { AppDispatch, RootState } from './store';\n\nexport const useAppDispatch = useDispatch.withTypes<AppDispatch>();\nexport const useAppSelector = useSelector.withTypes<RootState>();\n\n// src/components/CartBadge.tsx\nimport { useAppDispatch, useAppSelector } from '../app/hooks';\nimport { clearCart } from '../features/cart/cartSlice';\n\nexport default function CartBadge() {\n  const count = useAppSelector((state) => state.cart.items.length);\n  const dispatch = useAppDispatch();\n\n  return (\n    <div className=\"cart-badge\">\n      <span>{count}</span>\n      <button type=\"button\" onClick={() => dispatch(clearCart())} disabled={count === 0}>\n        Clear cart\n      </button>\n    </div>\n  );\n}\n```",
+          "```tsx\n// src/app/hooks.ts\nimport { type TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';\nimport type { AppDispatch, RootState } from './store';\n\nexport const useAppDispatch: () => AppDispatch = useDispatch;\nexport const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;\n\n// src/components/CartBadge.tsx\nimport { useAppDispatch, useAppSelector } from '../app/hooks';\nimport { clearCart } from '../features/cart/cartSlice';\n\nexport function CartBadge() {\n  const items = useAppSelector((s) => s.cart.items);\n  const dispatch = useAppDispatch();\n  return <button onClick={() => dispatch(clearCart())}>Cart ({items.length})</button>;\n}\n```"
+        ]
+      }
+    }
+  ]
+}

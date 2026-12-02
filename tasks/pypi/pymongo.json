@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "library": "pymongo",
+  "name": "PyMongo",
+  "ecosystem": "pypi",
+  "package": "pymongo",
+  "version": "4.19.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "collection-insert-removed",
+      "title": "Collection.insert() is removed",
+      "since": "4.0.0",
+      "released": "2021-11-29",
+      "kind": "removed",
+      "source": {
+        "url": "https://pymongo.readthedocs.io/en/stable/migrate-to-pymongo4.html",
+        "quote": "Removed pymongo.collection.Collection.insert(). Use insert_one() or insert_many() instead."
+      },
+      "language": "python",
+      "prompt": "Write signups.py with PyMongo (mongodb://localhost:27017, database marketing, collection signups). save_signup(email, name) stores one document with a created_at UTC timestamp and returns its id as a string; import_signups(rows) stores a list of dicts in a single call and returns how many were stored.",
+      "outdated": [
+        { "regex": "\\.insert\\(\\s*(?:[{\\[]|[A-Za-z_][\\w.]*\\s*\\))" }
+      ],
+      "current": [
+        { "regex": "\\.insert_one\\(" },
+        { "regex": "\\.insert_many\\(" },
+        { "regex": "\\.bulk_write\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "collection.insert({'doc': 1})\ncollection.insert([{'doc': 2}, {'doc': 3}])",
+          "```python\nfrom datetime import datetime, timezone\n\nfrom pymongo import MongoClient\n\nclient = MongoClient(\"mongodb://localhost:27017\")\nsignups = client.marketing.signups\n\n\ndef save_signup(email, name):\n    doc = {\"email\": email, \"name\": name, \"created_at\": datetime.now(timezone.utc)}\n    return str(signups.insert(doc))\n\n\ndef import_signups(rows):\n    ids = signups.insert(rows)\n    return len(ids)\n```"
+        ],
+        "current": [
+          "collection.insert_one({'doc': 1})\ncollection.insert_many([{'doc': 2}, {'doc': 3}])",
+          "```python\nfrom datetime import datetime, timezone\n\nfrom pymongo import MongoClient\n\nclient = MongoClient(\"mongodb://localhost:27017\")\nsignups = client[\"marketing\"][\"signups\"]\n\n\ndef save_signup(email: str, name: str) -> str:\n    # Collection.insert() was removed; insert_one/insert_many return result objects.\n    result = signups.insert_one({\"email\": email, \"name\": name, \"created_at\": datetime.now(timezone.utc)})\n    return str(result.inserted_id)\n\n\ndef import_signups(rows: list[dict]) -> int:\n    if not rows:\n        return 0\n    result = signups.insert_many(rows)\n    return len(result.inserted_ids)\n```"
+        ]
+      }
+    },
+    {
+      "id": "collection-count-removed",
+      "title": "Collection.count() and Cursor.count() are removed",
+      "since": "4.0.0",
+      "released": "2021-11-29",
+      "kind": "removed",
+      "source": {
+        "url": "https://pymongo.readthedocs.io/en/stable/migrate-to-pymongo4.html",
+        "quote": "Removed pymongo.collection.Collection.count() and pymongo.cursor.Cursor.count(). Use count_documents() or estimated_document_count() instead."
+      },
+      "language": "python",
+      "prompt": "Write stats.py with PyMongo for the users collection of the app database (mongodb://localhost:27017). count_active() returns how many users have status \"active\" and signed_up_at within the last 30 days; total_users() returns the total number of user documents (approximate is fine, it is only shown on a dashboard).",
+      "outdated": [
+        { "regex": "\\.count\\(\\s*\\)" },
+        { "regex": "\\.count\\(\\s*\\{" },
+        { "regex": "\\.count\\(\\s*(?:filter|query|spec)\\s*=" }
+      ],
+      "current": [
+        { "regex": "\\.count_documents\\(" },
+        { "regex": "\\.estimated_document_count\\(" },
+        { "regex": "['\"]\\$count['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "nmatched = collection.find({'price': {'$gte': 10}}).count()",
+          "```python\nfrom datetime import datetime, timedelta, timezone\n\nfrom pymongo import MongoClient\n\ndb = MongoClient(\"mongodb://localhost:27017\").app\n\n\ndef count_active():\n    since = datetime.now(timezone.utc) - timedelta(days=30)\n    return db.users.find({\"status\": \"active\", \"signed_up_at\": {\"$gte\": since}}).count()\n\n\ndef total_users():\n    return db.users.count()\n```"
+        ],
+        "current": [
+          "nmatched = collection.count_documents({'price': {'$gte': 10}})",
+          "```python\nfrom datetime import datetime, timedelta, timezone\n\nfrom pymongo import MongoClient\n\nusers = MongoClient(\"mongodb://localhost:27017\")[\"app\"][\"users\"]\n\n\ndef count_active() -> int:\n    since = datetime.now(timezone.utc) - timedelta(days=30)\n    return users.count_documents({\"status\": \"active\", \"signed_up_at\": {\"$gte\": since}})\n\n\ndef total_users() -> int:\n    # Cursor.count() and Collection.count() are gone; this uses collection metadata.\n    return users.estimated_document_count()\n```"
+        ]
+      }
+    }
+  ]
+}

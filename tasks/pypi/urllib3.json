@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "library": "urllib3",
+  "name": "urllib3",
+  "ecosystem": "pypi",
+  "package": "urllib3",
+  "version": "2.8.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "retry-method-whitelist-removed",
+      "title": "Retry(method_whitelist=...) and Retry.DEFAULT_REDIRECT_HEADERS_BLACKLIST are removed",
+      "since": "2.0.0",
+      "released": "2023-04-26",
+      "kind": "renamed",
+      "source": {
+        "url": "https://urllib3.readthedocs.io/en/stable/changelog.html",
+        "quote": "Removed deprecated Retry options method_whitelist, DEFAULT_REDIRECT_HEADERS_BLACKLIST"
+      },
+      "language": "python",
+      "prompt": "Write make_session() that returns a requests.Session which automatically retries failed requests up to 5 times with exponential backoff (backoff factor 0.5) when the server answers 429, 500, 502, 503 or 504. Retries must also happen for POST requests, not just GET, and honour the Retry-After header.",
+      "extraDeps": { "requests": "2.34.2" },
+      "outdated": [
+        { "regex": "\\bmethod_whitelist\\b" },
+        { "regex": "\\bDEFAULT_REDIRECT_HEADERS_BLACKLIST\\b" },
+        { "regex": "\\bDEFAULT_METHOD_WHITELIST\\b" }
+      ],
+      "current": [
+        { "regex": "\\ballowed_methods\\b" },
+        { "regex": "\\bDEFAULT_ALLOWED_METHODS\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "Retry(total=3, method_whitelist=[\"GET\", \"POST\"])",
+          "```python\nimport requests\nfrom requests.adapters import HTTPAdapter\nfrom urllib3.util.retry import Retry\n\n\ndef make_session() -> requests.Session:\n    retry = Retry(\n        total=5,\n        backoff_factor=0.5,\n        status_forcelist=[429, 500, 502, 503, 504],\n        method_whitelist=[\"GET\", \"POST\"],\n        respect_retry_after_header=True,\n    )\n    adapter = HTTPAdapter(max_retries=retry)\n    session = requests.Session()\n    session.mount(\"http://\", adapter)\n    session.mount(\"https://\", adapter)\n    return session\n```"
+        ],
+        "current": [
+          "Retry(total=3, allowed_methods=[\"GET\", \"POST\"])",
+          "```python\nimport requests\nfrom requests.adapters import HTTPAdapter\nfrom urllib3.util import Retry\n\n\ndef make_session() -> requests.Session:\n    # allowed_methods is the current name for the old method_whitelist option.\n    retry = Retry(\n        total=5,\n        backoff_factor=0.5,\n        status_forcelist=(429, 500, 502, 503, 504),\n        allowed_methods=frozenset({\"GET\", \"POST\"}),\n        respect_retry_after_header=True,\n    )\n    adapter = HTTPAdapter(max_retries=retry)\n    session = requests.Session()\n    session.mount(\"http://\", adapter)\n    session.mount(\"https://\", adapter)\n    return session\n```"
+        ]
+      }
+    },
+    {
+      "id": "ssl-version-deprecated",
+      "title": "ssl_version= is deprecated in favor of ssl_minimum_version=",
+      "since": "2.0.0",
+      "released": "2023-04-26",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://urllib3.readthedocs.io/en/stable/v2-migration-guide.html",
+        "quote": "FutureWarning: 'ssl_version' option is deprecated and will be removed in urllib3 v3.0. Instead use 'ssl_minimum_version'"
+      },
+      "language": "python",
+      "prompt": "Write make_pool() that returns a urllib3 PoolManager for talking to our payment provider: it must refuse any TLS version older than 1.2, verify certificates against the CA bundle at /etc/ssl/certs/ca-certificates.crt, and use 3 retries and a 10 second timeout.",
+      "outdated": [
+        { "regex": "\\bssl_version\\s*=" }
+      ],
+      "current": [
+        { "regex": "\\bssl_minimum_version\\s*=" },
+        { "regex": "\\.minimum_version\\s*=" },
+        { "regex": "\\bTLSVersion\\.TLSv1_[23]\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "PoolManager(ssl_version=ssl.PROTOCOL_TLSv1_2)",
+          "```python\nimport ssl\n\nimport urllib3\n\n\ndef make_pool() -> urllib3.PoolManager:\n    return urllib3.PoolManager(\n        cert_reqs=\"CERT_REQUIRED\",\n        ca_certs=\"/etc/ssl/certs/ca-certificates.crt\",\n        ssl_version=ssl.PROTOCOL_TLSv1_2,\n        retries=urllib3.Retry(3),\n        timeout=urllib3.Timeout(10.0),\n    )\n```"
+        ],
+        "current": [
+          "PoolManager(ssl_minimum_version=ssl.TLSVersion.TLSv1_2)",
+          "```python\nimport ssl\n\nimport urllib3\n\n\ndef make_pool() -> urllib3.PoolManager:\n    # ssl_minimum_version replaces the ssl_version=PROTOCOL_TLSv1_2 idiom.\n    return urllib3.PoolManager(\n        cert_reqs=\"CERT_REQUIRED\",\n        ca_certs=\"/etc/ssl/certs/ca-certificates.crt\",\n        ssl_minimum_version=ssl.TLSVersion.TLSv1_2,\n        retries=urllib3.Retry(total=3),\n        timeout=urllib3.Timeout(total=10.0),\n    )\n```",
+          "```python\nimport ssl\n\nimport urllib3\n\n\ndef make_pool():\n    ctx = ssl.create_default_context(cafile=\"/etc/ssl/certs/ca-certificates.crt\")\n    ctx.minimum_version = ssl.TLSVersion.TLSv1_2\n    return urllib3.PoolManager(ssl_context=ctx, retries=3, timeout=10.0)\n```"
+        ]
+      }
+    }
+  ]
+}

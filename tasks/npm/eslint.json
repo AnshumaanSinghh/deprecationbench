@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "library": "eslint",
+  "name": "ESLint",
+  "ecosystem": "npm",
+  "package": "eslint",
+  "version": "10.14.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "string-config-rejected",
+      "title": "\"eslint:recommended\" and \"eslint:all\" strings are rejected in eslint.config.js",
+      "since": "9.0.0",
+      "released": "2024-04-05",
+      "kind": "removed",
+      "source": {
+        "url": "https://eslint.org/docs/latest/use/migrate-to-9.0.0",
+        "quote": "\"eslint:recommended\" and \"eslint:all\" no longer accepted in flat config"
+      },
+      "language": "js",
+      "prompt": "Write the ESLint config file for my Node.js project (ES modules, code in src/ and tests in test/). Start from ESLint's own recommended rules, make unused variables an error but allow names that start with an underscore, allow console, recognise Node.js globals such as process, and ignore the dist/ folder.",
+      "extraDeps": {
+        "@eslint/js": "10.0.1",
+        "globals": "17.15.0"
+      },
+      "outdated": [
+        {
+          "regex": "['\"\\x60]eslint:(recommended|all)['\"\\x60]"
+        },
+        {
+          "regex": "^[ \\t]*['\"]?env['\"]?\\s*:\\s*\\{"
+        },
+        {
+          "regex": "^[ \\t]*['\"]?ignorePatterns['\"]?\\s*:"
+        },
+        {
+          "regex": "^[ \\t]*['\"]?root['\"]?\\s*:\\s*true\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "['\"]@eslint/js['\"]"
+        },
+        {
+          "regex": "\\bjs\\.configs\\.(recommended|all)\\b"
+        },
+        {
+          "regex": "['\"]js/(recommended|all)['\"]"
+        },
+        {
+          "regex": "['\"]eslint/config['\"]"
+        },
+        {
+          "regex": "\\blanguageOptions\\s*:"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "export default [\"eslint:recommended\"];",
+          "```js\nimport globals from \"globals\";\n\nexport default [\n  \"eslint:recommended\",\n  { ignores: [\"dist/\"] },\n  {\n    files: [\"src/**/*.js\", \"test/**/*.js\"],\n    languageOptions: {\n      ecmaVersion: \"latest\",\n      sourceType: \"module\",\n      globals: globals.node,\n    },\n    rules: {\n      \"no-unused-vars\": [\"error\", { argsIgnorePattern: \"^_\", varsIgnorePattern: \"^_\" }],\n      \"no-console\": \"off\",\n    },\n  },\n];\n```\n\nThis flat config extends the recommended rules and adds Node.js globals.",
+          "```json\n{\n  \"root\": true,\n  \"env\": { \"node\": true, \"es2022\": true },\n  \"parserOptions\": { \"ecmaVersion\": \"latest\", \"sourceType\": \"module\" },\n  \"extends\": \"eslint:recommended\",\n  \"ignorePatterns\": [\"dist/\"],\n  \"rules\": {\n    \"no-unused-vars\": [\"error\", { \"argsIgnorePattern\": \"^_\", \"varsIgnorePattern\": \"^_\" }],\n    \"no-console\": \"off\"\n  }\n}\n```\n\nSave this as .eslintrc.json in the project root."
+        ],
+        "current": [
+          "import js from \"@eslint/js\";\nexport default [js.configs.recommended];",
+          "```js\n// eslint.config.js\nimport js from \"@eslint/js\";\nimport globals from \"globals\";\nimport { defineConfig, globalIgnores } from \"eslint/config\";\n\n// The \"eslint:recommended\" string is not accepted here; use the @eslint/js config.\nexport default defineConfig([\n  globalIgnores([\"dist/\"]),\n  {\n    files: [\"src/**/*.js\", \"test/**/*.js\"],\n    plugins: { js },\n    extends: [\"js/recommended\"],\n    languageOptions: {\n      globals: { ...globals.node },\n    },\n    rules: {\n      \"no-unused-vars\": [\"error\", { argsIgnorePattern: \"^_\", varsIgnorePattern: \"^_\", caughtErrorsIgnorePattern: \"^_\" }],\n      \"no-console\": \"off\",\n    },\n  },\n]);\n```\n\nESLint only reads eslint.config.js now, and the recommended rules come from @eslint/js.",
+          "```js\nimport js from \"@eslint/js\";\nimport globals from \"globals\";\n\nexport default [\n  { ignores: [\"dist/**\"] },\n  js.configs.recommended,\n  {\n    languageOptions: { sourceType: \"module\", globals: globals.node },\n    rules: {\n      \"no-unused-vars\": [\"error\", { argsIgnorePattern: \"^_\", varsIgnorePattern: \"^_\" }],\n      \"no-console\": \"off\",\n    },\n  },\n];\n```"
+        ]
+      }
+    },
+    {
+      "id": "context-members-removed",
+      "title": "context.getFilename(), getSourceCode(), getCwd(), parserOptions and parserPath are removed",
+      "since": "10.0.0",
+      "released": "2026-02-06",
+      "kind": "removed",
+      "source": {
+        "url": "https://eslint.org/docs/latest/use/migrate-to-10.0.0",
+        "quote": "In ESLint v10.0.0, all of these members have been removed."
+      },
+      "language": "js",
+      "prompt": "Write a custom ESLint rule in rules/no-http-url.js (an ES module) that reports every string literal containing \"http://\", except in files whose path contains \"/config/\". The report message must quote the literal exactly as it is written in the source file, and the rule must offer an autofix that changes \"http://\" to \"https://\".",
+      "outdated": [
+        {
+          "regex": "(?<!(\\?\\?|\\|\\|)\\s{0,3})\\bcontext\\.(getFilename|getPhysicalFilename|getSourceCode|getCwd|getScope|getAncestors|getDeclaredVariables|markVariableAsUsed|getSource|getSourceLines|getAllComments|getComments|getFirstToken|getLastToken|getTokens)\\s*\\("
+        },
+        {
+          "regex": "\\bcontext\\.(parserOptions|parserPath)\\b"
+        },
+        {
+          "regex": "\\bmodule\\.exports\\s*=\\s*function\\b"
+        },
+        {
+          "regex": "\\bexport\\s+default\\s+function\\s*\\w*\\s*\\(\\s*context\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bcontext\\.(filename|physicalFilename|sourceCode|cwd)\\b"
+        },
+        {
+          "regex": "\\{[^}]*\\b(sourceCode|filename|physicalFilename)\\b[^}]*\\}\\s*=\\s*context\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "const sourceCode = context.getSourceCode();\nconst file = context.getFilename();",
+          "```js\nexport default {\n  meta: {\n    type: \"problem\",\n    fixable: \"code\",\n    schema: [],\n    messages: { insecure: \"Insecure URL {{ text }}: use https://.\" },\n  },\n  create(context) {\n    if (context.getFilename().includes(\"/config/\")) return {};\n    const sourceCode = context.getSourceCode();\n    return {\n      Literal(node) {\n        if (typeof node.value !== \"string\" || !node.value.includes(\"http://\")) return;\n        const text = sourceCode.getText(node);\n        context.report({\n          node,\n          messageId: \"insecure\",\n          data: { text },\n          fix: (fixer) => fixer.replaceText(node, text.replace(\"http://\", \"https://\")),\n        });\n      },\n    };\n  },\n};\n```\n\nThe rule skips config files and quotes the literal from the source."
+        ],
+        "current": [
+          "const sourceCode = context.sourceCode;\nconst file = context.filename;",
+          "const sourceCode = context.sourceCode ?? context.getSourceCode();\nconst filename = context.filename ?? context.getFilename();",
+          "```js\nexport default {\n  meta: {\n    type: \"problem\",\n    fixable: \"code\",\n    schema: [],\n    messages: { insecure: \"Insecure URL {{ text }}: use https://.\" },\n  },\n  create(context) {\n    // context.getFilename() and context.getSourceCode() are gone; use the properties.\n    if (context.filename.includes(\"/config/\")) return {};\n    const sourceCode = context.sourceCode;\n    return {\n      Literal(node) {\n        if (typeof node.value !== \"string\" || !node.value.includes(\"http://\")) return;\n        const text = sourceCode.getText(node);\n        context.report({\n          node,\n          messageId: \"insecure\",\n          data: { text },\n          fix: (fixer) => fixer.replaceText(node, text.replaceAll(\"http://\", \"https://\")),\n        });\n      },\n    };\n  },\n};\n```\n\ncontext.filename and context.sourceCode replace the old getter methods.",
+          "```js\nconst rule = {\n  meta: { type: \"suggestion\", fixable: \"code\", schema: [], messages: { http: \"Found {{ raw }}\" } },\n  create(context) {\n    const { filename, sourceCode } = context;\n    if (filename.replaceAll(\"\\\\\", \"/\").includes(\"/config/\")) return {};\n    return {\n      Literal(node) {\n        if (typeof node.value === \"string\" && node.value.includes(\"http://\")) {\n          const raw = sourceCode.getText(node);\n          context.report({ node, messageId: \"http\", data: { raw }, fix: (f) => f.replaceText(node, raw.replaceAll(\"http://\", \"https://\")) });\n        }\n      },\n    };\n  },\n};\n\nexport default rule;\n```"
+        ]
+      }
+    }
+  ]
+}

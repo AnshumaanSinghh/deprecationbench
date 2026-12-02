@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "library": "sqlalchemy",
+  "name": "SQLAlchemy",
+  "ecosystem": "pypi",
+  "package": "SQLAlchemy",
+  "version": "2.1.8",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "engine-execute-removed",
+      "title": "engine.execute() and statement.execute() (connectionless execution) are removed",
+      "since": "2.0.0",
+      "released": "2023-01-26",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.sqlalchemy.org/en/20/changelog/migration_20.html#migration-20-implicit-execution",
+        "quote": "there are likely many applications that still rely upon engine.execute() calls that will need to be adjusted."
+      },
+      "language": "python",
+      "prompt": "Using engine and the users table from db.py (SQLAlchemy Core, no ORM), write repository.py with create_user(email, name) that inserts a row and returns the new id, get_user_by_email(email) that returns the row or None, and count_users() that returns the number of users.",
+      "starter": {
+        "file": "db.py",
+        "language": "python",
+        "content": "from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, create_engine, func\n\nengine = create_engine(\"postgresql+psycopg://app:secret@localhost/app\")\nmetadata = MetaData()\n\nusers = Table(\n    \"users\",\n    metadata,\n    Column(\"id\", Integer, primary_key=True),\n    Column(\"email\", String(255), unique=True, nullable=False),\n    Column(\"name\", String(100)),\n    Column(\"created_at\", DateTime, server_default=func.now()),\n)\n"
+      },
+      "outdated": [
+        { "regex": "\\bengine\\.execute\\(" },
+        { "regex": "\\)\\.execute\\(\\s*\\)" },
+        { "regex": "\\b(?:conn|connection|session)\\.execute\\(\\s*[fr]?['\"]" }
+      ],
+      "current": [
+        { "regex": "\\bengine\\.(?:begin|connect)\\(" },
+        { "regex": "\\bSession\\(\\s*(?:bind\\s*=\\s*)?engine\\b" },
+        { "regex": "\\bsessionmaker\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "result = engine.execute(users.select())",
+          "```python\nfrom sqlalchemy import func, select\n\nfrom db import engine, users\n\n\ndef create_user(email, name):\n    result = engine.execute(users.insert().values(email=email, name=name))\n    return result.inserted_primary_key[0]\n\n\ndef get_user_by_email(email):\n    return engine.execute(select(users).where(users.c.email == email)).first()\n\n\ndef count_users():\n    return engine.execute(select(func.count()).select_from(users)).scalar()\n```",
+          "row = users.select().where(users.c.email == email).execute().first()",
+          "with engine.connect() as conn:\n    rows = conn.execute(\"SELECT * FROM users\").fetchall()"
+        ],
+        "current": [
+          "with engine.connect() as conn:\n    result = conn.execute(users.select())",
+          "```python\nfrom sqlalchemy import func, insert, select\n\nfrom db import engine, users\n\n\ndef create_user(email, name):\n    # engine.execute() is gone: open a transaction explicitly.\n    with engine.begin() as conn:\n        result = conn.execute(insert(users).values(email=email, name=name).returning(users.c.id))\n        return result.scalar_one()\n\n\ndef get_user_by_email(email):\n    with engine.connect() as conn:\n        return conn.execute(select(users).where(users.c.email == email)).first()\n\n\ndef count_users():\n    with engine.connect() as conn:\n        return conn.execute(select(func.count()).select_from(users)).scalar_one()\n```"
+        ]
+      }
+    },
+    {
+      "id": "select-list-and-keyword-args-removed",
+      "title": "select([columns]) and select() keyword arguments are removed",
+      "since": "2.0.0",
+      "released": "2023-01-26",
+      "kind": "removed",
+      "source": {
+        "url": "https://docs.sqlalchemy.org/en/20/changelog/changelog_20.html#change-2.0.0b1",
+        "quote": "Legacy forms of select() removed, including select([cols]), the “whereclause” and keyword parameters of some_table.select()."
+      },
+      "language": "python",
+      "prompt": "Using the customers and orders tables from tables.py (SQLAlchemy Core), write reports.py with top_customers(conn, country, limit=10) that returns (name, order_count, total_amount) rows for the customers in that country, highest total first. conn is an open Connection.",
+      "starter": {
+        "file": "tables.py",
+        "language": "python",
+        "content": "from sqlalchemy import Column, ForeignKey, Integer, MetaData, Numeric, String, Table\n\nmetadata = MetaData()\n\ncustomers = Table(\n    \"customers\",\n    metadata,\n    Column(\"id\", Integer, primary_key=True),\n    Column(\"name\", String(100), nullable=False),\n    Column(\"country\", String(2), nullable=False),\n)\n\norders = Table(\n    \"orders\",\n    metadata,\n    Column(\"id\", Integer, primary_key=True),\n    Column(\"customer_id\", ForeignKey(\"customers.id\"), nullable=False),\n    Column(\"amount\", Numeric(10, 2), nullable=False),\n)\n"
+      },
+      "outdated": [
+        { "regex": "\\bselect\\(\\s*\\[" },
+        { "regex": "\\b(\\w+)\\.select\\(\\s*\\1\\.c\\." },
+        { "regex": "\\.select\\(\\s*whereclause\\s*=" }
+      ],
+      "current": [
+        { "regex": "\\bselect\\(\\s*(?:\\*\\s*)?[A-Za-z_]" }
+      ],
+      "examples": {
+        "outdated": [
+          "stmt = select([users.c.name], users.c.id == 5)",
+          "```python\nfrom sqlalchemy import desc, func, select\n\nfrom tables import customers, orders\n\n\ndef top_customers(conn, country, limit=10):\n    total = func.sum(orders.c.amount).label(\"total_amount\")\n    stmt = (\n        select([customers.c.name, func.count(orders.c.id).label(\"order_count\"), total])\n        .select_from(customers.join(orders, orders.c.customer_id == customers.c.id))\n        .where(customers.c.country == country)\n        .group_by(customers.c.id, customers.c.name)\n        .order_by(desc(total))\n        .limit(limit)\n    )\n    return conn.execute(stmt).fetchall()\n```"
+        ],
+        "current": [
+          "stmt = select(users.c.name).where(users.c.id == 5)",
+          "```python\nfrom sqlalchemy import desc, func, select\n\nfrom tables import customers, orders\n\n\ndef top_customers(conn, country, limit=10):\n    total = func.sum(orders.c.amount).label(\"total_amount\")\n    # Columns go to select() positionally; the select([...]) list form is gone.\n    stmt = (\n        select(customers.c.name, func.count(orders.c.id).label(\"order_count\"), total)\n        .join(orders, orders.c.customer_id == customers.c.id)\n        .where(customers.c.country == country)\n        .group_by(customers.c.id, customers.c.name)\n        .order_by(desc(total))\n        .limit(limit)\n    )\n    return conn.execute(stmt).all()\n```",
+          "```python\nimport sqlalchemy as sa\n\nfrom tables import customers, orders\n\n\ndef top_customers(conn, country, limit=10):\n    order_count = sa.func.count(orders.c.id).label(\"order_count\")\n    total_amount = sa.func.coalesce(sa.func.sum(orders.c.amount), 0).label(\"total_amount\")\n    stmt = (\n        sa.select(customers.c.name, order_count, total_amount)\n        .select_from(customers.join(orders))\n        .where(customers.c.country == country)\n        .group_by(customers.c.id)\n        .order_by(total_amount.desc())\n        .limit(limit)\n    )\n    return list(conn.execute(stmt))\n```"
+        ]
+      }
+    },
+    {
+      "id": "declarative-base-moved",
+      "title": "declarative_base and declared_attr moved from sqlalchemy.ext.declarative to sqlalchemy.orm",
+      "since": "2.0.0",
+      "released": "2023-01-26",
+      "kind": "renamed",
+      "source": {
+        "url": "https://docs.sqlalchemy.org/en/20/changelog/migration_20.html#declarative-becomes-a-first-class-api",
+        "quote": "The sqlalchemy.ext.declarative package is mostly, with some exceptions, moved to the sqlalchemy.orm package."
+      },
+      "language": "python",
+      "prompt": "Write models.py for a small library app with SQLAlchemy ORM models Author (id, name, unique email) and Book (id, title, published_year, author_id foreign key), with a one-to-many relationship navigable both ways, plus a function create_schema(database_url) that creates all the tables.",
+      "outdated": [
+        { "regex": "\\bfrom\\s+sqlalchemy\\.ext\\.declarative\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\b(?:declarative_base|declared_attr|as_declarative)\\b" },
+        { "regex": "\\bsqlalchemy\\.ext\\.declarative\\.declarative_base\\b" }
+      ],
+      "current": [
+        { "regex": "\\bDeclarativeBase\\b" },
+        { "regex": "\\bfrom\\s+sqlalchemy\\.orm\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\bdeclarative_base\\b" },
+        { "regex": "\\bregistry\\(\\s*\\)" },
+        { "regex": "\\bmapped_column\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "from sqlalchemy.ext.declarative import declarative_base",
+          "```python\nfrom sqlalchemy import Column, ForeignKey, Integer, String, create_engine\nfrom sqlalchemy.ext.declarative import declarative_base\nfrom sqlalchemy.orm import relationship\n\nBase = declarative_base()\n\n\nclass Author(Base):\n    __tablename__ = \"authors\"\n\n    id = Column(Integer, primary_key=True)\n    name = Column(String(200), nullable=False)\n    email = Column(String(255), unique=True, nullable=False)\n    books = relationship(\"Book\", back_populates=\"author\")\n\n\nclass Book(Base):\n    __tablename__ = \"books\"\n\n    id = Column(Integer, primary_key=True)\n    title = Column(String(300), nullable=False)\n    published_year = Column(Integer)\n    author_id = Column(Integer, ForeignKey(\"authors.id\"), nullable=False)\n    author = relationship(\"Author\", back_populates=\"books\")\n\n\ndef create_schema(database_url):\n    engine = create_engine(database_url)\n    Base.metadata.create_all(engine)\n    return engine\n```"
+        ],
+        "current": [
+          "from sqlalchemy.orm import declarative_base",
+          "```python\nfrom sqlalchemy import ForeignKey, String, create_engine\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship\n\n\nclass Base(DeclarativeBase):\n    \"\"\"Typed declarative base (sqlalchemy.ext.declarative is the old home).\"\"\"\n\n\nclass Author(Base):\n    __tablename__ = \"authors\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(200))\n    email: Mapped[str] = mapped_column(String(255), unique=True)\n    books: Mapped[list[\"Book\"]] = relationship(back_populates=\"author\")\n\n\nclass Book(Base):\n    __tablename__ = \"books\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    title: Mapped[str] = mapped_column(String(300))\n    published_year: Mapped[int | None]\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"authors.id\"))\n    author: Mapped[Author] = relationship(back_populates=\"books\")\n\n\ndef create_schema(database_url: str):\n    engine = create_engine(database_url)\n    Base.metadata.create_all(engine)\n    return engine\n```"
+        ]
+      }
+    }
+  ]
+}

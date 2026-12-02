@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "library": "angular",
+  "name": "Angular",
+  "ecosystem": "npm",
+  "package": "@angular/core",
+  "version": "22.2.5",
+  "checked": "2026-11-11",
+  "deps": { "@angular/common": "22.2.5", "@angular/compiler": "22.2.5", "@angular/platform-browser": "22.2.5", "@angular/router": "22.2.5", "rxjs": "7.8.2", "tslib": "2.9.1" },
+  "tasks": [
+    {
+      "id": "component-factory-resolver-removed",
+      "title": "ComponentFactoryResolver and ComponentFactory are removed",
+      "since": "22.0.0",
+      "released": "2026-06-03",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/angular/angular/main/adev/src/app/features/update/recommendations.ts",
+        "quote": "`ComponentFactoryResolver` and `ComponentFactory` are no longer available."
+      },
+      "language": "ts",
+      "prompt": "Write an Angular NotificationHostComponent whose template has an <ng-container #host /> placeholder. It has a show(message: string) method that creates a ToastComponent (from ./toast.component, with a message input) at runtime inside that placeholder, sets its message, and destroys it again after 3 seconds.",
+      "outdated": [
+        { "regex": "\\bComponentFactoryResolver\\b" },
+        { "regex": "\\bresolveComponentFactory\\s*\\(" },
+        { "regex": "\\bComponentFactory\\s*<" }
+      ],
+      "current": [
+        { "regex": "\\bcreateComponent\\s*(?:<[^>]*>)?\\s*\\(\\s*[A-Z]\\w*" },
+        { "regex": "\\bngComponentOutlet\\b" },
+        { "regex": "\\bNgComponentOutlet\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "const factory = this.resolver.resolveComponentFactory(Banner);\nthis.vcr.createComponent(factory);",
+          "```ts\nimport { Component, ComponentFactoryResolver, ViewChild, ViewContainerRef } from '@angular/core';\nimport { ToastComponent } from './toast.component';\n\n@Component({\n  selector: 'app-notification-host',\n  template: `<ng-container #host></ng-container>`,\n})\nexport class NotificationHostComponent {\n  @ViewChild('host', { read: ViewContainerRef, static: true }) host!: ViewContainerRef;\n\n  constructor(private resolver: ComponentFactoryResolver) {}\n\n  show(message: string) {\n    const factory = this.resolver.resolveComponentFactory(ToastComponent);\n    const ref = this.host.createComponent(factory);\n    ref.instance.message = message;\n    setTimeout(() => ref.destroy(), 3000);\n  }\n}\n```"
+        ],
+        "current": [
+          "this.vcr.createComponent(Banner);",
+          "```ts\nimport { Component, ViewContainerRef, viewChild } from '@angular/core';\nimport { ToastComponent } from './toast.component';\n\n@Component({\n  selector: 'app-notification-host',\n  template: `<ng-container #host />`,\n})\nexport class NotificationHostComponent {\n  private readonly host = viewChild.required('host', { read: ViewContainerRef });\n\n  show(message: string) {\n    // No ComponentFactoryResolver: createComponent takes the component class directly.\n    const ref = this.host().createComponent(ToastComponent);\n    ref.setInput('message', message);\n    setTimeout(() => ref.destroy(), 3000);\n  }\n}\n```",
+          "```ts\nimport { Component, ViewChild, ViewContainerRef } from '@angular/core';\nimport { ToastComponent } from './toast.component';\n\n@Component({\n  selector: 'app-notification-host',\n  standalone: true,\n  template: '<ng-container #host />',\n})\nexport class NotificationHostComponent {\n  @ViewChild('host', { read: ViewContainerRef, static: true })\n  private host!: ViewContainerRef;\n\n  show(message: string): void {\n    const toast = this.host.createComponent<ToastComponent>(ToastComponent);\n    toast.setInput('message', message);\n    toast.changeDetectorRef.detectChanges();\n    window.setTimeout(() => toast.destroy(), 3_000);\n  }\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "testbed-get-removed",
+      "title": "TestBed.get() is removed",
+      "since": "20.0.0",
+      "released": "2025-05-28",
+      "kind": "removed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/angular/angular/main/CHANGELOG.md",
+        "quote": "`TestBed.get` has been removed. Use `TestBed.inject` instead."
+      },
+      "language": "ts",
+      "prompt": "Write cart.service.spec.ts for CartService (./cart.service, providedIn: 'root'), which has add(item: { id: string; price: number }) and total(). Configure the testing module with provideHttpClient() and provideHttpClientTesting(), get the service and the HttpTestingController in beforeEach, test that adding two items makes total() return their sum, and verify there are no outstanding requests after each test.",
+      "outdated": [
+        { "regex": "\\bTestBed\\.get\\s*[<(]" },
+        { "regex": "\\bgetTestBed\\(\\s*\\)\\.get\\s*[<(]" }
+      ],
+      "current": [
+        { "regex": "\\bTestBed\\.inject\\s*[<(]" },
+        { "regex": "\\binject\\(\\s*\\[" }
+      ],
+      "examples": {
+        "outdated": [
+          "const service = TestBed.get(UserService);",
+          "```ts\nimport { TestBed } from '@angular/core/testing';\nimport { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { CartService } from './cart.service';\n\ndescribe('CartService', () => {\n  let service: CartService;\n  let httpMock: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      providers: [provideHttpClient(), provideHttpClientTesting()],\n    });\n    service = TestBed.get(CartService);\n    httpMock = TestBed.get(HttpTestingController);\n  });\n\n  afterEach(() => httpMock.verify());\n\n  it('sums the prices of added items', () => {\n    service.add({ id: 'a', price: 10 });\n    service.add({ id: 'b', price: 15.5 });\n    expect(service.total()).toBe(25.5);\n  });\n});\n```"
+        ],
+        "current": [
+          "const service = TestBed.inject(UserService);",
+          "```ts\nimport { TestBed } from '@angular/core/testing';\nimport { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { CartService } from './cart.service';\n\ndescribe('CartService', () => {\n  let service: CartService;\n  let httpMock: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      providers: [provideHttpClient(), provideHttpClientTesting()],\n    });\n    // TestBed.inject replaces TestBed.get, which Angular 20 deleted.\n    service = TestBed.inject(CartService);\n    httpMock = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => {\n    httpMock.verify();\n  });\n\n  it('sums the prices of added items', () => {\n    service.add({ id: 'a', price: 10 });\n    service.add({ id: 'b', price: 15.5 });\n    expect(service.total()).toBe(25.5);\n  });\n});\n```"
+        ]
+      }
+    },
+    {
+      "id": "resource-request-renamed",
+      "title": "resource() option request is renamed to params",
+      "since": "20.0.0",
+      "released": "2025-05-28",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/angular/angular/main/adev/src/app/features/update/recommendations.ts",
+        "quote": "Rename the `request` property passed in resources to `params`."
+      },
+      "language": "ts",
+      "prompt": "Write an Angular UserProfileComponent with a required userId input signal. Use Angular's resource() function to fetch /api/users/{userId} with fetch() every time userId changes, aborting the previous request, and show a loading message, an error message, or the user's name and email.",
+      "outdated": [
+        { "regex": "\\brequest\\s*:\\s*\\(\\s*\\)\\s*=>" },
+        { "regex": "\\brequest\\s*:\\s*this\\.\\w+\\s*[,}\\n]" },
+        { "regex": "\\bloader\\s*:\\s*(?:async\\s*)?\\(\\s*\\{[^}]*\\brequest\\b" }
+      ],
+      "current": [
+        { "regex": "\\bparams\\s*:\\s*\\(\\s*\\)\\s*=>" },
+        { "regex": "\\bparams\\s*:\\s*this\\.\\w+\\s*[,}\\n]" },
+        { "regex": "\\bloader\\s*:\\s*(?:async\\s*)?\\(\\s*\\{[^}]*\\bparams\\b" },
+        { "regex": "\\bhttpResource\\s*[<(]" }
+      ],
+      "examples": {
+        "outdated": [
+          "resource({ request: () => this.id(), loader: ({ request }) => load(request) })",
+          "```ts\nimport { Component, input, resource } from '@angular/core';\n\ninterface User {\n  name: string;\n  email: string;\n}\n\n@Component({\n  selector: 'app-user-profile',\n  template: `\n    @if (user.isLoading()) {\n      <p>Loading…</p>\n    } @else if (user.error()) {\n      <p>Could not load the user.</p>\n    } @else if (user.value(); as u) {\n      <h2>{{ u.name }}</h2>\n      <p>{{ u.email }}</p>\n    }\n  `,\n})\nexport class UserProfileComponent {\n  userId = input.required<string>();\n\n  user = resource({\n    request: () => this.userId(),\n    loader: async ({ request: id, abortSignal }) => {\n      const res = await fetch(`/api/users/${id}`, { signal: abortSignal });\n      if (!res.ok) throw new Error(`HTTP ${res.status}`);\n      return (await res.json()) as User;\n    },\n  });\n}\n```"
+        ],
+        "current": [
+          "resource({ params: () => this.id(), loader: ({ params }) => load(params) })",
+          "```ts\nimport { Component, input, resource } from '@angular/core';\n\ninterface User {\n  name: string;\n  email: string;\n}\n\n@Component({\n  selector: 'app-user-profile',\n  template: `\n    @if (user.isLoading()) {\n      <p>Loading…</p>\n    } @else if (user.error()) {\n      <p>Could not load the user.</p>\n    } @else if (user.value(); as u) {\n      <h2>{{ u.name }}</h2>\n      <p>{{ u.email }}</p>\n    }\n  `,\n})\nexport class UserProfileComponent {\n  readonly userId = input.required<string>();\n\n  // The resource option is params (it was called request before Angular 20).\n  readonly user = resource({\n    params: () => ({ id: this.userId() }),\n    loader: async ({ params, abortSignal }) => {\n      const res = await fetch(`/api/users/${params.id}`, { signal: abortSignal });\n      if (!res.ok) throw new Error(`HTTP ${res.status}`);\n      return (await res.json()) as User;\n    },\n  });\n}\n```"
+        ]
+      }
+    }
+  ]
+}

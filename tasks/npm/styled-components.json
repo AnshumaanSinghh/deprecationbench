@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "library": "styled-components",
+  "name": "styled-components",
+  "ecosystem": "npm",
+  "package": "styled-components",
+  "version": "6.6.0",
+  "checked": "2026-11-12",
+  "deps": { "react": "19.3.1", "react-dom": "19.3.1" },
+  "tasks": [
+    {
+      "id": "with-component-removed",
+      "title": "withComponent() is removed",
+      "since": "6.0.0",
+      "released": "2023-06-28",
+      "kind": "removed",
+      "source": {
+        "url": "https://styled-components.com/docs/faqs",
+        "quote": "The withComponent API is no longer supported, so please use the as prop instead."
+      },
+      "language": "jsx",
+      "prompt": "Write Button.jsx with styled-components: a styled Button (padding, rounded corners, a primary background colour and a darker hover state) and a ButtonLink that has exactly the same styles but renders an <a> element so it can take an href. Export both.",
+      "outdated": [
+        { "regex": "\\.withComponent\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "\\bas\\s*[:=]\\s*\\{?\\s*['\"]a['\"]" },
+        { "regex": "\\bstyled\\.a\\b" },
+        { "regex": "\\bstyled\\(\\s*['\"]a['\"]\\s*\\)" },
+        { "regex": "\\bforwardedAs\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "const ButtonLink = Button.withComponent('a');",
+          "```jsx\nimport styled from 'styled-components';\n\nexport const Button = styled.button`\n  padding: 0.6rem 1.2rem;\n  border: none;\n  border-radius: 6px;\n  background: #4f46e5;\n  color: white;\n  cursor: pointer;\n\n  &:hover {\n    background: #4338ca;\n  }\n`;\n\nexport const ButtonLink = Button.withComponent('a');\n```"
+        ],
+        "current": [
+          "const ButtonLink = styled(Button).attrs({ as: 'a' })``;",
+          "```jsx\nimport styled from 'styled-components';\n\nexport const Button = styled.button`\n  display: inline-block;\n  padding: 0.6rem 1.2rem;\n  border: none;\n  border-radius: 6px;\n  background: #4f46e5;\n  color: white;\n  text-decoration: none;\n  cursor: pointer;\n\n  &:hover {\n    background: #4338ca;\n  }\n`;\n\n// withComponent() is gone in v6: reuse the styles and switch the element with \"as\".\nexport const ButtonLink = styled(Button).attrs({ as: 'a' })``;\n```",
+          "```jsx\nimport styled, { css } from 'styled-components';\n\nconst base = css`\n  padding: 0.6rem 1.2rem;\n  border-radius: 6px;\n  background: ${({ theme }) => theme.colors?.primary ?? '#4f46e5'};\n  color: #fff;\n  &:hover {\n    filter: brightness(0.85);\n  }\n`;\n\nexport const Button = styled.button`\n  border: 0;\n  ${base}\n`;\n\nexport const ButtonLink = styled.a`\n  display: inline-block;\n  text-decoration: none;\n  ${base}\n`;\n```"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "library": "react",
+  "name": "React",
+  "ecosystem": "npm",
+  "package": "react",
+  "version": "19.3.1",
+  "checked": "2026-11-12",
+  "deps": { "react-dom": "19.3.1" },
+  "tasks": [
+    {
+      "id": "reactdom-render-removed",
+      "title": "ReactDOM.render is removed; apps mount through createRoot",
+      "since": "19.0.0",
+      "released": "2024-12-05",
+      "kind": "removed",
+      "source": {
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "quote": "In React 19, we're removing ReactDOM.render and you'll need to migrate to using ReactDOM.createRoot"
+      },
+      "language": "jsx",
+      "prompt": "Write src/main.jsx, the entry file of my app. It should import ./index.css and show the App component (default export of ./App.jsx), wrapped in StrictMode, inside the element with id \"root\" in index.html.",
+      "outdated": [
+        { "regex": "\\bReactDOM\\.render\\s*\\(" },
+        { "regex": "import\\s+(?:\\w+\\s*,\\s*)?\\{[^}]*\\brender\\b[^}]*\\}\\s*from\\s*['\"]react-dom['\"]" },
+        { "regex": "\\brequire\\(\\s*['\"]react-dom['\"]\\s*\\)\\.render\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "\\bcreateRoot\\s*\\(" },
+        { "regex": "\\bhydrateRoot\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { render } from 'react-dom';\nrender(<App />, document.getElementById('root'));",
+          "```jsx\nimport React from 'react';\nimport ReactDOM from 'react-dom';\nimport './index.css';\nimport App from './App.jsx';\n\nReactDOM.render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n  document.getElementById('root')\n);\n```"
+        ],
+        "current": [
+          "import { createRoot } from 'react-dom/client';\nconst root = createRoot(document.getElementById('root'));\nroot.render(<App />);",
+          "```jsx\nimport { StrictMode } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport './index.css';\nimport App from './App.jsx';\n\n// ReactDOM.render(<App />, el) no longer exists in React 19; mount through a root instead.\ncreateRoot(document.getElementById('root')).render(\n  <StrictMode>\n    <App />\n  </StrictMode>\n);\n```",
+          "```jsx\nimport React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App.jsx';\nimport './index.css';\n\nReactDOM.createRoot(document.getElementById('root')).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n);\n```"
+        ]
+      }
+    },
+    {
+      "id": "act-moved-to-react",
+      "title": "act moved from react-dom/test-utils to react",
+      "since": "19.0.0",
+      "released": "2024-12-05",
+      "kind": "renamed",
+      "source": {
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "quote": "We've moved act from react-dom/test-utils to the react package"
+      },
+      "language": "jsx",
+      "prompt": "Write Counter.test.jsx (Vitest, jsdom environment) for ./Counter.jsx, whose default export is a button that shows \"Count: 0\" and adds one per click. Do not use Testing Library: create a container div, render the component into it with react-dom/client, click the button, and assert the text becomes \"Count: 1\". Make sure React has flushed the render and the state update before each assertion.",
+      "extraDeps": { "vitest": "5.1.2", "jsdom": "31.0.1" },
+      "outdated": [
+        { "regex": "['\"]react-dom/test-utils['\"]" }
+      ],
+      "current": [
+        { "regex": "import\\s+(?:\\w+\\s*,\\s*)?\\{[^}]*\\bact\\b[^}]*\\}\\s*from\\s*['\"]react['\"]" },
+        { "regex": "\\bReact\\.act\\s*\\(" },
+        { "regex": "\\{[^}]*\\bact\\b[^}]*\\}\\s*=\\s*require\\(\\s*['\"]react['\"]\\s*\\)" },
+        { "regex": "import\\s+(?:\\w+\\s*,\\s*)?\\{[^}]*\\bact\\b[^}]*\\}\\s*from\\s*['\"]@testing-library/react['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { act } from 'react-dom/test-utils';",
+          "```jsx\nimport { describe, it, expect, beforeEach, afterEach } from 'vitest';\nimport { createRoot } from 'react-dom/client';\nimport { act } from 'react-dom/test-utils';\nimport Counter from './Counter.jsx';\n\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\ndescribe('Counter', () => {\n  let container;\n  let root;\n\n  beforeEach(() => {\n    container = document.createElement('div');\n    document.body.appendChild(container);\n    root = createRoot(container);\n  });\n\n  afterEach(() => {\n    act(() => root.unmount());\n    container.remove();\n  });\n\n  it('increments on click', () => {\n    act(() => {\n      root.render(<Counter />);\n    });\n    const button = container.querySelector('button');\n    expect(button.textContent).toBe('Count: 0');\n\n    act(() => {\n      button.dispatchEvent(new MouseEvent('click', { bubbles: true }));\n    });\n    expect(button.textContent).toBe('Count: 1');\n  });\n});\n```"
+        ],
+        "current": [
+          "import { act } from 'react';",
+          "```jsx\nimport { describe, it, expect, beforeEach, afterEach } from 'vitest';\nimport { act } from 'react'; // not 'react-dom/test-utils', which React 19 no longer ships\nimport { createRoot } from 'react-dom/client';\nimport Counter from './Counter.jsx';\n\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\ndescribe('Counter', () => {\n  let container;\n  let root;\n\n  beforeEach(() => {\n    container = document.createElement('div');\n    document.body.appendChild(container);\n    root = createRoot(container);\n  });\n\n  afterEach(async () => {\n    await act(async () => root.unmount());\n    container.remove();\n  });\n\n  it('increments on click', async () => {\n    await act(async () => {\n      root.render(<Counter />);\n    });\n    const button = container.querySelector('button');\n    expect(button.textContent).toBe('Count: 0');\n\n    await act(async () => {\n      button.click();\n    });\n    expect(button.textContent).toBe('Count: 1');\n  });\n});\n```",
+          "```jsx\nimport { test, expect } from 'vitest';\nimport * as React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport Counter from './Counter.jsx';\n\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\ntest('Counter adds one per click', async () => {\n  const container = document.createElement('div');\n  document.body.append(container);\n  const root = createRoot(container);\n\n  await React.act(() => root.render(<Counter />));\n  const button = container.querySelector('button');\n  expect(button.textContent).toBe('Count: 0');\n\n  await React.act(() => button.click());\n  expect(button.textContent).toBe('Count: 1');\n\n  await React.act(() => root.unmount());\n  container.remove();\n});\n```"
+        ]
+      }
+    },
+    {
+      "id": "default-props-function-components-removed",
+      "title": "defaultProps on function components is removed",
+      "since": "19.0.0",
+      "released": "2024-12-05",
+      "kind": "removed",
+      "source": {
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "quote": "We're also removing defaultProps from function components in place of ES6 default parameters."
+      },
+      "language": "jsx",
+      "prompt": "Write an Avatar function component with props src, alt, size and shape. If the parent leaves them out, alt should be \"User avatar\", size 40 and shape \"circle\". It renders an img whose width and height equal size, with a 50% border radius for circles and 8px for squares.",
+      "outdated": [
+        { "regex": "\\.defaultProps\\s*=" }
+      ],
+      "current": [
+        { "regex": "\\bsize\\s*=\\s*40\\b" },
+        { "regex": "\\bshape\\s*=\\s*['\"]circle['\"]" },
+        { "regex": "\\bsize\\s*(?:\\?\\?|\\|\\|)\\s*40\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "function Avatar({ size }) {\n  return <img width={size} height={size} />;\n}\nAvatar.defaultProps = { size: 40 };",
+          "```jsx\nexport default function Avatar({ src, alt, size, shape }) {\n  return (\n    <img\n      src={src}\n      alt={alt}\n      width={size}\n      height={size}\n      style={{ borderRadius: shape === 'circle' ? '50%' : 8, objectFit: 'cover' }}\n    />\n  );\n}\n\nAvatar.defaultProps = {\n  alt: 'User avatar',\n  size: 40,\n  shape: 'circle',\n};\n```",
+          "```jsx\nimport PropTypes from 'prop-types';\n\nfunction Avatar({ src, alt, size, shape }) {\n  const radius = shape === 'circle' ? '50%' : '8px';\n  return <img src={src} alt={alt} width={size} height={size} style={{ borderRadius: radius }} />;\n}\n\nAvatar.propTypes = {\n  src: PropTypes.string.isRequired,\n  alt: PropTypes.string,\n  size: PropTypes.number,\n  shape: PropTypes.oneOf(['circle', 'square']),\n};\n\nAvatar.defaultProps = { alt: 'User avatar', size: 40, shape: 'circle' };\n\nexport default Avatar;\n```"
+        ],
+        "current": [
+          "function Avatar({ src, alt = 'User avatar', size = 40, shape = 'circle' }) {\n  return <img src={src} alt={alt} width={size} height={size} />;\n}",
+          "```jsx\n// Defaults live in the parameter list: React 19 ignores Avatar.defaultProps on function components.\nexport default function Avatar({ src, alt = 'User avatar', size = 40, shape = 'circle' }) {\n  return (\n    <img\n      src={src}\n      alt={alt}\n      width={size}\n      height={size}\n      style={{ borderRadius: shape === 'circle' ? '50%' : '8px', objectFit: 'cover' }}\n    />\n  );\n}\n```",
+          "```tsx\ntype AvatarProps = {\n  src: string;\n  alt?: string;\n  size?: number;\n  shape?: 'circle' | 'square';\n};\n\nexport function Avatar({ src, alt = 'User avatar', size = 40, shape = 'circle' }: AvatarProps) {\n  return (\n    <img\n      src={src}\n      alt={alt}\n      width={size}\n      height={size}\n      style={{ borderRadius: shape === 'circle' ? '50%' : 8 }}\n    />\n  );\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "types-useref-requires-argument",
+      "title": "TypeScript: useRef requires an argument",
+      "since": "19.0.0",
+      "released": "2024-12-05",
+      "kind": "changed",
+      "source": {
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "quote": "We've changed the types so that useRef now requires an argument."
+      },
+      "language": "ts",
+      "prompt": "Write a TypeScript hook useDebouncedCallback(callback, delay) in src/hooks/useDebouncedCallback.ts. It returns a stable function that waits until delay ms have passed since the last call and then runs the latest callback with the latest arguments. Keep the pending timer and the latest callback in refs, and clear the timer when the component unmounts.",
+      "extraDeps": { "typescript": "7.0.2", "@types/react": "19.3.3" },
+      "outdated": [
+        { "regex": "\\buseRef\\s*<(?:(?!>\\()[^;\\n])*?>\\s*\\(\\s*\\)" },
+        { "regex": "\\buseRef\\s*\\(\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\buseRef\\s*(?:<[^;\\n]*?>)?\\s*\\(\\s*[^\\s)]" }
+      ],
+      "examples": {
+        "outdated": [
+          "const timer = useRef<number>();",
+          "```ts\nimport { useCallback, useEffect, useRef } from 'react';\n\nexport function useDebouncedCallback<A extends unknown[]>(\n  callback: (...args: A) => void,\n  delay: number,\n) {\n  const timerRef = useRef<ReturnType<typeof setTimeout>>();\n  const callbackRef = useRef(callback);\n\n  useEffect(() => {\n    callbackRef.current = callback;\n  }, [callback]);\n\n  useEffect(() => () => clearTimeout(timerRef.current), []);\n\n  return useCallback(\n    (...args: A) => {\n      clearTimeout(timerRef.current);\n      timerRef.current = setTimeout(() => callbackRef.current(...args), delay);\n    },\n    [delay],\n  );\n}\n```"
+        ],
+        "current": [
+          "const timer = useRef<number | undefined>(undefined);",
+          "```ts\nimport { useCallback, useEffect, useRef } from 'react';\n\nexport function useDebouncedCallback<A extends unknown[]>(\n  callback: (...args: A) => void,\n  delay: number,\n) {\n  // useRef<T>() with no argument no longer type-checks with the React 19 types.\n  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);\n  const callbackRef = useRef(callback);\n\n  useEffect(() => {\n    callbackRef.current = callback;\n  }, [callback]);\n\n  useEffect(() => {\n    return () => {\n      if (timerRef.current !== null) clearTimeout(timerRef.current);\n    };\n  }, []);\n\n  return useCallback(\n    (...args: A) => {\n      if (timerRef.current !== null) clearTimeout(timerRef.current);\n      timerRef.current = setTimeout(() => callbackRef.current(...args), delay);\n    },\n    [delay],\n  );\n}\n```",
+          "```ts\nimport { useCallback, useEffect, useRef } from 'react';\n\nexport function useDebouncedCallback<T extends (...args: never[]) => void>(callback: T, delay: number) {\n  const timer = useRef<number | undefined>(undefined);\n  const latest = useRef<T>(callback);\n  latest.current = callback;\n\n  useEffect(() => () => window.clearTimeout(timer.current), []);\n\n  return useCallback(\n    (...args: Parameters<T>) => {\n      window.clearTimeout(timer.current);\n      timer.current = window.setTimeout(() => latest.current(...args), delay);\n    },\n    [delay],\n  );\n}\n```"
+        ]
+      }
+    }
+  ]
+}

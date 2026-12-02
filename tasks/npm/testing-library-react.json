@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "library": "testing-library-react",
+  "name": "React Testing Library",
+  "ecosystem": "npm",
+  "package": "@testing-library/react",
+  "version": "16.3.3",
+  "checked": "2026-11-12",
+  "deps": {
+    "@testing-library/dom": "10.4.2",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vitest": "5.1.2"
+  },
+  "tasks": [
+    {
+      "id": "react-hooks-library-to-render-hook",
+      "title": "@testing-library/react-hooks is replaced by renderHook from @testing-library/react",
+      "since": "13.0.0",
+      "released": "2022-03-31",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/testing-library/react-hooks-testing-library/main/README.md",
+        "quote": "Once replaced, @testing-library/react-hooks can be uninstalled."
+      },
+      "language": "jsx",
+      "prompt": "Write useCart.test.jsx for my hook useCart() from ./useCart.js. The hook returns { items, total, loading, addItem(item) } and on mount loads a saved cart with loadSavedCart() from ./storage.js; mock that module so it resolves to [{ id: 'a', price: 4.5 }]. Test that loading is true at first and false once the saved cart arrives (total 4.5), and that addItem({ id: 'b', price: 5 }) then brings the total to 9.5.",
+      "outdated": [
+        { "regex": "['\"]@testing-library/react-hooks['\"]" },
+        { "regex": "\\b(waitForNextUpdate|waitForValueToChange)\\b" },
+        { "regex": "\\bresult\\.all\\b" }
+      ],
+      "current": [
+        { "regex": "\\bimport\\s*\\{[^}]*\\brenderHook\\b[^}]*\\}\\s*from\\s*['\"]@testing-library/react['\"]" },
+        { "regex": "\\{[^}]*\\brenderHook\\b[^}]*\\}\\s*=\\s*require\\(\\s*['\"]@testing-library/react['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { renderHook } from '@testing-library/react-hooks';\nawait waitForNextUpdate();",
+          "```jsx\nimport { describe, it, expect, vi } from 'vitest';\nimport { renderHook, act } from '@testing-library/react-hooks';\nimport { useCart } from './useCart.js';\n\nvi.mock('./storage.js', () => ({\n  loadSavedCart: vi.fn().mockResolvedValue([{ id: 'a', price: 4.5 }]),\n}));\n\ndescribe('useCart', () => {\n  it('loads the saved cart and adds items', async () => {\n    const { result, waitForNextUpdate } = renderHook(() => useCart());\n    expect(result.current.loading).toBe(true);\n\n    await waitForNextUpdate();\n    expect(result.current.loading).toBe(false);\n    expect(result.current.total).toBe(4.5);\n\n    act(() => {\n      result.current.addItem({ id: 'b', price: 5 });\n    });\n    expect(result.current.total).toBe(9.5);\n  });\n});\n```\n\nwaitForNextUpdate resolves once the hook re-renders with the saved cart."
+        ],
+        "current": [
+          "import { renderHook, waitFor } from '@testing-library/react';\nawait waitFor(() => expect(result.current.total).toBe(9.5));",
+          "```jsx\nimport { describe, it, expect, vi } from 'vitest';\nimport { renderHook, act, waitFor } from '@testing-library/react';\nimport { useCart } from './useCart.js';\n\nvi.mock('./storage.js', () => ({\n  loadSavedCart: vi.fn().mockResolvedValue([{ id: 'a', price: 4.5 }]),\n}));\n\ndescribe('useCart', () => {\n  it('loads the saved cart and adds items', async () => {\n    const { result } = renderHook(() => useCart());\n    expect(result.current.loading).toBe(true);\n\n    // waitFor replaces waitForNextUpdate from @testing-library/react-hooks.\n    await waitFor(() => expect(result.current.loading).toBe(false));\n    expect(result.current.total).toBe(4.5);\n\n    act(() => {\n      result.current.addItem({ id: 'b', price: 5 });\n    });\n    expect(result.current.total).toBe(9.5);\n  });\n});\n```\n\nrenderHook is part of @testing-library/react, and waitFor polls until the saved cart has loaded."
+        ]
+      }
+    }
+  ]
+}

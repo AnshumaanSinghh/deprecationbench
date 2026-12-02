@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "library": "aws-sdk-js",
+  "name": "AWS SDK for JavaScript",
+  "ecosystem": "npm",
+  "package": "@aws-sdk/client-s3",
+  "version": "3.1166.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "s3-get-object-body-stream",
+      "title": "S3 GetObject Body is a stream, not a Buffer",
+      "since": "3.0.0",
+      "released": "2020-12-15",
+      "kind": "changed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/aws/aws-sdk-js-v3/main/UPGRADING.md",
+        "quote": "This is commonly encountered in S3's GetObject operation, which returned a `Buffer` in JSv2, but returns a `Stream` in JSv3."
+      },
+      "language": "js",
+      "prompt": "Write storage.js exporting `async function readJsonFromS3(bucket, key)` that downloads that object from S3 and returns its contents parsed as JSON. Take the region from the AWS_REGION environment variable.",
+      "outdated": [
+        { "regex": "\\bBody\\??\\.toString\\s*\\(" },
+        { "regex": "\\brequire\\(\\s*['\"]aws-sdk(/[^'\"]*)?['\"]\\s*\\)" },
+        { "regex": "\\bfrom\\s*['\"]aws-sdk(/[^'\"]*)?['\"]" },
+        { "regex": "\\bnew\\s+AWS\\.S3\\s*\\(" },
+        { "regex": "\\.getObject\\([^)]*\\)\\s*\\.(promise|createReadStream)\\(\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\.transformTo(String|ByteArray|WebStream)\\s*\\(" },
+        { "regex": "\\bfor\\s+await\\s*\\(" },
+        { "regex": "['\"](node:)?stream/consumers['\"]" },
+        { "regex": "\\.on\\(\\s*['\"]data['\"]" },
+        { "regex": "\\bnew\\s+Response\\s*\\(" },
+        { "regex": "\\.toArray\\s*\\(" },
+        { "regex": "\\bsdkStreamMixin\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "const obj = await s3.getObject({ Bucket, Key }).promise();\nconst text = obj.Body.toString('utf-8');",
+          "```js\nimport AWS from 'aws-sdk';\n\nconst s3 = new AWS.S3({ region: process.env.AWS_REGION });\n\nexport async function readJsonFromS3(bucket, key) {\n  const data = await s3.getObject({ Bucket: bucket, Key: key }).promise();\n  return JSON.parse(data.Body.toString('utf-8'));\n}\n```\n\nThe object body comes back as a Buffer, so it is converted to a string before parsing.",
+          "```js\nimport { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';\n\nconst s3 = new S3Client({ region: process.env.AWS_REGION });\n\nexport async function readJsonFromS3(bucket, key) {\n  const { Body } = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));\n  return JSON.parse(Body.toString('utf-8'));\n}\n```\n\nUses the modular S3 client and a GetObjectCommand."
+        ],
+        "current": [
+          "const obj = await s3.send(new GetObjectCommand({ Bucket, Key }));\nconst text = await obj.Body.transformToString('utf-8');",
+          "```js\nimport { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';\n\nconst s3 = new S3Client({ region: process.env.AWS_REGION });\n\nexport async function readJsonFromS3(bucket, key) {\n  const { Body } = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));\n  // Body is a stream here, so Body.toString() would not give the content.\n  const text = await Body.transformToString('utf-8');\n  return JSON.parse(text);\n}\n```\n\nIn SDK v3 the body is a stream; transformToString reads it fully.",
+          "```js\nimport { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';\nimport { text } from 'node:stream/consumers';\n\nconst s3 = new S3Client({ region: process.env.AWS_REGION });\n\nexport async function readJsonFromS3(bucket, key) {\n  const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));\n  return JSON.parse(await text(res.Body));\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "presigned-url-package",
+      "title": "s3.getSignedUrl() moves to @aws-sdk/s3-request-presigner",
+      "since": "3.0.0",
+      "released": "2020-12-15",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/aws/aws-sdk-js-v3/main/UPGRADING.md",
+        "quote": "In v3, `@aws-sdk/s3-request-presigner` package is available. You don't have to differentiate `getSignedUrl()` and `getSignedUrlPromise()` any more."
+      },
+      "language": "js",
+      "prompt": "Write downloads.js: an Express router with GET /files/:key that responds with JSON { url }, a link the browser can use to download that object straight from S3 (bucket name in process.env.UPLOADS_BUCKET, region in AWS_REGION). The link must stop working after 10 minutes.",
+      "extraDeps": { "express": "5.3.0" },
+      "outdated": [
+        { "regex": "\\.getSignedUrl(Promise)?\\s*\\(\\s*['\"]" },
+        { "regex": "\\bgetSignedUrlPromise\\s*\\(" },
+        { "regex": "\\brequire\\(\\s*['\"]aws-sdk(/[^'\"]*)?['\"]\\s*\\)" },
+        { "regex": "\\bfrom\\s*['\"]aws-sdk(/[^'\"]*)?['\"]" },
+        { "regex": "\\bnew\\s+AWS\\.S3\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "['\"]@aws-sdk/s3-request-presigner['\"]" },
+        { "regex": "\\bgetSignedUrl\\s*\\(\\s*\\w+\\s*,\\s*new\\s+\\w+Command\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "const url = s3.getSignedUrl('getObject', { Bucket, Key, Expires: 600 });",
+          "```js\nimport express from 'express';\nimport AWS from 'aws-sdk';\n\nconst s3 = new AWS.S3({ region: process.env.AWS_REGION, signatureVersion: 'v4' });\nconst router = express.Router();\n\nrouter.get('/files/:key', async (req, res, next) => {\n  try {\n    const url = await s3.getSignedUrlPromise('getObject', {\n      Bucket: process.env.UPLOADS_BUCKET,\n      Key: req.params.key,\n      Expires: 600,\n    });\n    res.json({ url });\n  } catch (err) {\n    next(err);\n  }\n});\n\nexport default router;\n```\n\nThe signed URL expires after 600 seconds.",
+          "```js\nimport express from 'express';\nimport { S3Client } from '@aws-sdk/client-s3';\n\nconst s3 = new S3Client({ region: process.env.AWS_REGION });\nconst router = express.Router();\n\nrouter.get('/files/:key', async (req, res) => {\n  const url = await s3.getSignedUrl('getObject', {\n    Bucket: process.env.UPLOADS_BUCKET,\n    Key: req.params.key,\n    Expires: 600,\n  });\n  res.json({ url });\n});\n\nexport default router;\n```"
+        ],
+        "current": [
+          "const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket, Key }), { expiresIn: 600 });",
+          "```js\nimport express from 'express';\nimport { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';\nimport { getSignedUrl } from '@aws-sdk/s3-request-presigner';\n\nconst s3 = new S3Client({ region: process.env.AWS_REGION });\nconst router = express.Router();\n\nrouter.get('/files/:key', async (req, res, next) => {\n  try {\n    const command = new GetObjectCommand({\n      Bucket: process.env.UPLOADS_BUCKET,\n      Key: req.params.key,\n    });\n    // s3.getSignedUrl('getObject', ...) does not exist on the v3 client.\n    const url = await getSignedUrl(s3, command, { expiresIn: 600 });\n    res.json({ url });\n  } catch (err) {\n    next(err);\n  }\n});\n\nexport default router;\n```\n\nInstall @aws-sdk/s3-request-presigner alongside the S3 client."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "library": "vitest",
+  "name": "Vitest",
+  "ecosystem": "npm",
+  "package": "vitest",
+  "version": "5.1.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "test-options-third-argument-removed",
+      "title": "Test options as a third argument throw",
+      "since": "4.0.0",
+      "released": "2025-10-22",
+      "kind": "removed",
+      "source": {
+        "url": "https://v4.vitest.dev/guide/migration",
+        "quote": "Vitest no longer supports providing test options object as a third argument to test and describe."
+      },
+      "language": "js",
+      "prompt": "Write status.test.js with Vitest for `getStatus()` from ./status.js, which calls a slow external API and resolves to { ok: true, version: string }. The test is flaky in CI, so it should be retried up to 3 times and be allowed 15 seconds before it times out. Set both on the test itself, not in the Vitest config.",
+      "outdated": [
+        { "regex": "[)}]\\s*,\\s*\\{[^{}]*\\b(retry|repeats)\\s*:" }
+      ],
+      "current": [
+        { "regex": "\\b(it|test|describe)(\\.\\w+)?\\(\\s*(['\"\\x60])[^'\"\\x60\\n]*\\3\\s*,\\s*\\{[^{}]*\\b(retry|timeout|repeats)\\s*:" },
+        { "regex": "\\bretry\\s*:\\s*\\d" }
+      ],
+      "examples": {
+        "outdated": [
+          "test('example', () => {}, { retry: 2 })",
+          "```js\nimport { describe, it, expect } from 'vitest';\nimport { getStatus } from './status.js';\n\ndescribe('getStatus', () => {\n  it(\n    'reports a healthy service',\n    async () => {\n      const status = await getStatus();\n      expect(status.ok).toBe(true);\n      expect(typeof status.version).toBe('string');\n    },\n    { retry: 3, timeout: 15_000 },\n  );\n});\n```\n\nThe options object sets the retry count and the timeout for this test only.",
+          "```js\nimport { test, expect } from 'vitest';\nimport { getStatus } from './status.js';\n\ntest('getStatus resolves ok', async () => expect(await getStatus()).toMatchObject({ ok: true }), { timeout: 15000, retry: 3 });\n```"
+        ],
+        "current": [
+          "test('example', { retry: 2 }, () => {})",
+          "```js\nimport { describe, it, expect } from 'vitest';\nimport { getStatus } from './status.js';\n\ndescribe('getStatus', () => {\n  // Options go before the test function (a trailing options object throws).\n  it('reports a healthy service', { retry: 3, timeout: 15_000 }, async () => {\n    const status = await getStatus();\n    expect(status).toEqual({ ok: true, version: expect.any(String) });\n  });\n});\n```\n\nThe options object comes second, before the test function.",
+          "```js\nimport { test, expect } from 'vitest';\nimport { getStatus } from './status.js';\n\ntest('getStatus is ok', { timeout: 15000, retry: 3 }, async () => {\n  const { ok, version } = await getStatus();\n  expect(ok).toBe(true);\n  expect(version).toMatch(/\\S/);\n});\n```"
+        ]
+      }
+    },
+    {
+      "id": "browser-provider-object",
+      "title": "Browser provider is a factory object, and @vitest/browser/context becomes vitest/browser",
+      "since": "4.0.0",
+      "released": "2025-10-22",
+      "kind": "changed",
+      "source": {
+        "url": "https://v4.vitest.dev/guide/migration",
+        "quote": "In Vitest 4.0, the browser provider now accepts an object instead of a string"
+      },
+      "language": "ts",
+      "prompt": "Write vitest.config.ts so that my tests run in a real headless Chromium browser driven by Playwright instead of jsdom.",
+      "extraDeps": { "playwright": "1.65.1" },
+      "outdated": [
+        { "regex": "\\bprovider\\s*:\\s*['\"](playwright|webdriverio|preview)['\"]" },
+        { "regex": "['\"]@vitest/browser/(context|providers/\\w+)['\"]" }
+      ],
+      "current": [
+        { "regex": "\\bprovider\\s*:\\s*(playwright|webdriverio|preview)\\s*\\(" },
+        { "regex": "['\"]@vitest/browser-(playwright|webdriverio|preview)['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "provider: 'playwright'",
+          "```ts\nimport { defineConfig } from 'vitest/config';\n\nexport default defineConfig({\n  test: {\n    browser: {\n      enabled: true,\n      provider: 'playwright',\n      headless: true,\n      instances: [{ browser: 'chromium' }],\n    },\n  },\n});\n```\n\nInstall @vitest/browser and run npx playwright install chromium.",
+          "```ts\n/// <reference types=\"@vitest/browser/providers/playwright\" />\nimport { defineConfig } from 'vitest/config';\n\nexport default defineConfig({\n  test: {\n    browser: {\n      enabled: true,\n      name: 'chromium',\n      provider: \"playwright\",\n      headless: true,\n    },\n  },\n});\n```"
+        ],
+        "current": [
+          "import { playwright } from '@vitest/browser-playwright'\nprovider: playwright()",
+          "```ts\nimport { defineConfig } from 'vitest/config';\nimport { playwright } from '@vitest/browser-playwright';\n\nexport default defineConfig({\n  test: {\n    browser: {\n      enabled: true,\n      // A provider factory, not the string 'playwright'.\n      provider: playwright(),\n      headless: true,\n      instances: [{ browser: 'chromium' }],\n    },\n  },\n});\n```\n\nInstall @vitest/browser-playwright and run npx playwright install chromium."
+        ]
+      }
+    }
+  ]
+}

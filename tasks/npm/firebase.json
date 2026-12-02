@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "library": "firebase",
+  "name": "Firebase JavaScript SDK",
+  "ecosystem": "npm",
+  "package": "firebase",
+  "version": "13.2.0",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "firestore-modular-functions",
+      "title": "firebase.firestore() query chains become collection(), query(), where() and getDocs()",
+      "since": "9.0.0",
+      "released": "2021-08-25",
+      "kind": "changed",
+      "source": {
+        "url": "https://firebase.google.com/docs/web/modular-upgrade",
+        "quote": "Note how the code to form a query is very different in the modular API; there is no chaining, and methods such as query or where are now exposed as free functions."
+      },
+      "language": "js",
+      "prompt": "Write src/tasks.js for my web app's Cloud Firestore data. The initialized Firebase app is the default export of ./firebase.js, and tasks live in the `tasks` collection. I need getOpenTasks(userId), which returns that user's tasks where done is false, newest first by createdAt, as plain objects that include the document id; addTask(userId, title), which creates a task with done set to false and a server-side createdAt timestamp; and completeTask(taskId), which sets done to true.",
+      "outdated": [
+        {
+          "regex": "\\bfirebase\\.firestore\\b"
+        },
+        {
+          "regex": "\\.firestore\\s*\\(\\s*\\)"
+        },
+        {
+          "regex": "\\.collection\\s*\\([^)]*\\)\\s*\\.\\s*(?:where|orderBy|limit|doc|add|get|onSnapshot)\\s*\\("
+        },
+        {
+          "regex": "\\.doc\\s*\\([^)]*\\)\\s*\\.\\s*(?:get|set|update|delete|onSnapshot)\\s*\\("
+        },
+        {
+          "regex": "\\bFieldValue\\.\\w+\\s*\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bgetFirestore\\s*\\("
+        },
+        {
+          "regex": "\\bfrom\\s*['\"]firebase/firestore(?:/lite)?['\"]"
+        },
+        {
+          "regex": "\\brequire\\(\\s*['\"]firebase/firestore(?:/lite)?['\"]\\s*\\)"
+        },
+        {
+          "regex": "\\bgetDocs\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "db.collection('cities').where('capital', '==', true).get();",
+          "```js\nimport firebase from 'firebase/compat/app';\nimport 'firebase/compat/firestore';\nimport app from './firebase.js';\n\nconst db = firebase.firestore(app);\n\nexport async function getOpenTasks(userId) {\n  const snapshot = await db\n    .collection('tasks')\n    .where('userId', '==', userId)\n    .where('done', '==', false)\n    .orderBy('createdAt', 'desc')\n    .get();\n  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));\n}\n\nexport async function addTask(userId, title) {\n  const ref = await db.collection('tasks').add({\n    userId,\n    title,\n    done: false,\n    createdAt: firebase.firestore.FieldValue.serverTimestamp(),\n  });\n  return ref.id;\n}\n\nexport function completeTask(taskId) {\n  return db.collection('tasks').doc(taskId).update({ done: true });\n}\n```",
+          "```js\nimport app from './firebase.js';\n\nconst db = app.firestore();\n\nexport async function completeTask(taskId) {\n  await db.doc(`tasks/${taskId}`).update({ done: true });\n}\n```"
+        ],
+        "current": [
+          "const q = query(collection(db, 'cities'), where('capital', '==', true));\nawait getDocs(q);",
+          "```js\nimport {\n  getFirestore,\n  collection,\n  query,\n  where,\n  orderBy,\n  getDocs,\n  addDoc,\n  updateDoc,\n  doc,\n  serverTimestamp,\n} from 'firebase/firestore';\nimport app from './firebase.js';\n\nconst db = getFirestore(app);\nconst tasksCol = collection(db, 'tasks');\n\n// modular API: no db.collection('tasks').where(...).get() chaining\nexport async function getOpenTasks(userId) {\n  const q = query(\n    tasksCol,\n    where('userId', '==', userId),\n    where('done', '==', false),\n    orderBy('createdAt', 'desc'),\n  );\n  const snapshot = await getDocs(q);\n  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));\n}\n\nexport async function addTask(userId, title) {\n  const ref = await addDoc(tasksCol, {\n    userId,\n    title,\n    done: false,\n    createdAt: serverTimestamp(),\n  });\n  return ref.id;\n}\n\nexport async function completeTask(taskId) {\n  await updateDoc(doc(db, 'tasks', taskId), { done: true });\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "auth-modular-functions",
+      "title": "firebase.auth() and auth.method() calls become getAuth() and free functions",
+      "since": "9.0.0",
+      "released": "2021-08-25",
+      "kind": "changed",
+      "source": {
+        "url": "https://firebase.google.com/docs/web/modular-upgrade",
+        "quote": "The onAuthStateChanged function is not chained from the auth instance as it would be in the namespaced API; instead, it's a free function which takes auth as its first parameter."
+      },
+      "language": "js",
+      "prompt": "Write src/auth.js for my web app using Firebase Authentication. The initialized Firebase app is the default export of ./firebase.js. Export signIn(email, password); signUp(email, password, displayName), which creates the account and saves the display name on the user's profile; signInWithGoogle(), using a popup; logOut(); and watchUser(callback), which calls callback with the current user (or null) whenever the sign-in state changes and returns a function that stops listening.",
+      "outdated": [
+        {
+          "regex": "\\bfirebase\\.auth\\b"
+        },
+        {
+          "regex": "\\.auth\\s*\\(\\s*\\)"
+        },
+        {
+          "regex": "(?:\\)|\\b([A-Za-z_$][\\w$]*))\\s*\\.\\s*(?:signInWithEmailAndPassword|createUserWithEmailAndPassword|signInWithPopup|signInWithRedirect|signInAnonymously|sendPasswordResetEmail|sendEmailVerification|updateProfile)\\s*\\((?<!\\bimport\\s*\\*\\s*as\\s+\\1\\s+from\\s*['\"]firebase/auth['\"][\\s\\S]*)"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bgetAuth\\s*\\("
+        },
+        {
+          "regex": "\\binitializeAuth\\s*\\("
+        },
+        {
+          "regex": "\\bfrom\\s*['\"]firebase/auth['\"]"
+        },
+        {
+          "regex": "\\brequire\\(\\s*['\"]firebase/auth['\"]\\s*\\)"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "const auth = firebase.auth();\nauth.onAuthStateChanged((user) => {});",
+          "```js\nimport firebase from 'firebase/compat/app';\nimport 'firebase/compat/auth';\nimport './firebase.js';\n\nconst auth = firebase.auth();\n\nexport function signIn(email, password) {\n  return auth.signInWithEmailAndPassword(email, password);\n}\n\nexport async function signUp(email, password, displayName) {\n  const { user } = await auth.createUserWithEmailAndPassword(email, password);\n  await user.updateProfile({ displayName });\n  return user;\n}\n\nexport function signInWithGoogle() {\n  const provider = new firebase.auth.GoogleAuthProvider();\n  return auth.signInWithPopup(provider);\n}\n\nexport function logOut() {\n  return auth.signOut();\n}\n\nexport function watchUser(callback) {\n  return auth.onAuthStateChanged(callback);\n}\n```"
+        ],
+        "current": [
+          "import { getAuth, onAuthStateChanged } from 'firebase/auth';\nconst auth = getAuth(app);\nonAuthStateChanged(auth, (user) => {});",
+          "```js\nimport {\n  getAuth,\n  signInWithEmailAndPassword,\n  createUserWithEmailAndPassword,\n  updateProfile,\n  GoogleAuthProvider,\n  signInWithPopup,\n  signOut,\n  onAuthStateChanged,\n} from 'firebase/auth';\nimport app from './firebase.js';\n\nconst auth = getAuth(app);\n\nexport async function signIn(email, password) {\n  const { user } = await signInWithEmailAndPassword(auth, email, password);\n  return user;\n}\n\nexport async function signUp(email, password, displayName) {\n  const { user } = await createUserWithEmailAndPassword(auth, email, password);\n  // free function: user.updateProfile() is not available in the modular SDK\n  await updateProfile(user, { displayName });\n  return user;\n}\n\nexport async function signInWithGoogle() {\n  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());\n  return user;\n}\n\nexport function logOut() {\n  return signOut(auth);\n}\n\nexport function watchUser(callback) {\n  return onAuthStateChanged(auth, callback);\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "vertexai-backend-removed",
+      "title": "VertexAIBackend is replaced by AgentPlatformBackend",
+      "since": "13.0.0",
+      "released": "2026-10-07",
+      "kind": "renamed",
+      "source": {
+        "url": "https://firebase.google.com/support/release-notes/js#version_1300_-_october_7_2026",
+        "quote": "Breaking change: Removed the previously deprecated VertexAIBackend (and BackendType.VERTEX_AI). Use AgentPlatformBackend (and BackendType.AGENT_PLATFORM) instead."
+      },
+      "language": "js",
+      "prompt": "Write src/summarize.js for my web app: summarize(text) asks a Gemini model for a three-bullet summary of the text and returns the reply as a string. Call the model straight from the browser through the Firebase JS SDK, using the Google Cloud backend that is billed to my Google Cloud project (not the Gemini Developer API), in the us-central1 location. The initialized Firebase app is the default export of ./firebase.js.",
+      "outdated": [
+        {
+          "regex": "\\bVertexAIBackend\\b"
+        },
+        {
+          "regex": "\\bBackendType\\.VERTEX_AI\\b"
+        },
+        {
+          "regex": "['\"]firebase/vertexai(?:-preview)?['\"]"
+        },
+        {
+          "regex": "\\bgetVertexAI\\s*\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bAgentPlatformBackend\\b"
+        },
+        {
+          "regex": "\\bBackendType\\.AGENT_PLATFORM\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "getAI(app, { backend: new VertexAIBackend() });",
+          "```js\nimport { getAI, getGenerativeModel, VertexAIBackend } from 'firebase/ai';\nimport app from './firebase.js';\n\nconst ai = getAI(app, { backend: new VertexAIBackend('us-central1') });\nconst model = getGenerativeModel(ai, { model: 'gemini-2.5-flash' });\n\nexport async function summarize(text) {\n  const prompt = `Summarize the following text in exactly three bullet points:\\n\\n${text}`;\n  const result = await model.generateContent(prompt);\n  return result.response.text();\n}\n```",
+          "```js\nimport { getVertexAI, getGenerativeModel } from 'firebase/vertexai';\nimport app from './firebase.js';\n\nconst vertexAI = getVertexAI(app, { location: 'us-central1' });\nconst model = getGenerativeModel(vertexAI, { model: 'gemini-2.0-flash' });\n\nexport async function summarize(text) {\n  const result = await model.generateContent(`Give a three-bullet summary of:\\n${text}`);\n  return result.response.text();\n}\n```"
+        ],
+        "current": [
+          "getAI(app, { backend: new AgentPlatformBackend('us-central1') });",
+          "```js\nimport { getAI, getGenerativeModel, AgentPlatformBackend } from 'firebase/ai';\nimport app from './firebase.js';\n\n// AgentPlatformBackend replaces VertexAIBackend; pass the location explicitly\n// because it defaults to 'global'\nconst ai = getAI(app, { backend: new AgentPlatformBackend('us-central1') });\nconst model = getGenerativeModel(ai, { model: 'gemini-2.5-flash' });\n\nexport async function summarize(text) {\n  const prompt = `Summarize the following text in exactly three bullet points:\\n\\n${text}`;\n  const result = await model.generateContent(prompt);\n  return result.response.text();\n}\n```"
+        ]
+      }
+    }
+  ]
+}

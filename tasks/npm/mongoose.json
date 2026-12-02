@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "library": "mongoose",
+  "name": "Mongoose",
+  "ecosystem": "npm",
+  "package": "mongoose",
+  "version": "9.12.1",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "callbacks-removed",
+      "title": "Model, query, document and connection functions no longer accept callbacks",
+      "since": "7.0.0",
+      "released": "2023-02-27",
+      "kind": "removed",
+      "source": {
+        "url": "https://mongoosejs.com/docs/migrating_to_7.html",
+        "quote": "The following functions no longer accept callbacks. They always return promises."
+      },
+      "language": "js",
+      "prompt": "Write routes/users.js: an Express router where GET / lists all users sorted by name, GET /:id responds with one user as JSON (404 with { error: 'User not found' } if there is none), and POST / creates a user from req.body and responds 201 with it. The Mongoose model is the default export of ../models/User.js. Pass unexpected errors to next().",
+      "extraDeps": {
+        "express": "5.3.0"
+      },
+      "outdated": [
+        {
+          "regex": "\\b(?:find|findOne|findById|find(?:One|ById)And(?:Update|Delete|Remove|Replace)|create|save|exec|insertMany|count|countDocuments|update|updateOne|updateMany|deleteOne|deleteMany|remove|replaceOne|aggregate|populate|connect)\\s*\\([^;)]*?(?:function\\s*\\w*\\s*\\(|\\()\\s*(?:err|error)\\s*[,)]"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bawait\\b[^;\\n]*\\.(?:find|findOne|findById|find(?:One|ById)And(?:Update|Delete|Replace)|create|save|exec|insertMany|countDocuments|updateOne|updateMany|deleteOne|deleteMany|replaceOne|aggregate|populate|connect)\\s*\\("
+        },
+        {
+          "regex": "\\.(?:find|findOne|findById|find(?:One|ById)And(?:Update|Delete|Replace)|create|save|exec|insertMany|countDocuments|updateOne|updateMany|deleteOne|deleteMany|replaceOne|aggregate|populate|connect)\\s*\\([^;]*?\\)\\s*\\.then\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "User.findById(id, function (err, user) {\n  if (err) return next(err);\n  res.json(user);\n});",
+          "```js\nimport express from 'express';\nimport User from '../models/User.js';\n\nconst router = express.Router();\n\nrouter.get('/', (req, res, next) => {\n  User.find({}).sort({ name: 1 }).exec((err, users) => {\n    if (err) return next(err);\n    res.json(users);\n  });\n});\n\nrouter.get('/:id', (req, res, next) => {\n  User.findById(req.params.id, (err, user) => {\n    if (err) return next(err);\n    if (!user) return res.status(404).json({ error: 'User not found' });\n    res.json(user);\n  });\n});\n\nrouter.post('/', (req, res, next) => {\n  User.create(req.body, (err, user) => {\n    if (err) return next(err);\n    res.status(201).json(user);\n  });\n});\n\nexport default router;\n```"
+        ],
+        "current": [
+          "const user = await User.findById(id);\nres.json(user);",
+          "```js\nimport express from 'express';\nimport User from '../models/User.js';\n\nconst router = express.Router();\n\n// Mongoose no longer accepts callbacks (User.findById(id, (err, user) => ...)): await the promise\nrouter.get('/', async (req, res, next) => {\n  try {\n    const users = await User.find().sort({ name: 1 });\n    res.json(users);\n  } catch (err) {\n    next(err);\n  }\n});\n\nrouter.get('/:id', async (req, res, next) => {\n  try {\n    const user = await User.findById(req.params.id);\n    if (!user) return res.status(404).json({ error: 'User not found' });\n    res.json(user);\n  } catch (err) {\n    next(err);\n  }\n});\n\nrouter.post('/', async (req, res, next) => {\n  try {\n    const user = await User.create(req.body);\n    res.status(201).json(user);\n  } catch (err) {\n    next(err);\n  }\n});\n\nexport default router;\n```",
+          "```js\nimport { Router } from 'express';\nimport User from '../models/User.js';\n\nconst router = Router();\n\nrouter.get('/', (req, res, next) => {\n  User.find().sort('name').then((users) => res.json(users)).catch(next);\n});\n\nrouter.get('/:id', (req, res, next) => {\n  User.findById(req.params.id)\n    .then((user) => (user ? res.json(user) : res.status(404).json({ error: 'User not found' })))\n    .catch((err) => next(err));\n});\n\nrouter.post('/', (req, res, next) => {\n  new User(req.body)\n    .save()\n    .then((user) => res.status(201).json(user))\n    .catch(next);\n});\n\nexport default router;\n```"
+        ]
+      }
+    },
+    {
+      "id": "remove-removed",
+      "title": "remove() is removed from models and documents",
+      "since": "7.0.0",
+      "released": "2023-02-27",
+      "kind": "removed",
+      "source": {
+        "url": "https://mongoosejs.com/docs/migrating_to_7.html",
+        "quote": "The remove() method on documents and models has been removed. Use deleteOne() or deleteMany() instead."
+      },
+      "language": "js",
+      "prompt": "Write services/posts.js with an async deletePost(postId, userId) function. It loads the post (Post model, default export of ../models/Post.js), throws Error('Not found') if there is none and Error('Forbidden') if post.author is not userId, then deletes the post and every comment that belongs to it (Comment model, default export of ../models/Comment.js, linked by its post field). It returns the number of comments that were deleted.",
+      "outdated": [
+        {
+          "regex": "\\.remove\\s*\\("
+        },
+        {
+          "regex": "\\b(?:findByIdAndRemove|findOneAndRemove)\\s*\\("
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\.deleteOne\\s*\\("
+        },
+        {
+          "regex": "\\.deleteMany\\s*\\("
+        },
+        {
+          "regex": "\\b(?:findByIdAndDelete|findOneAndDelete)\\s*\\("
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "await User.remove({ active: false });\nawait doc.remove();",
+          "```js\nimport Post from '../models/Post.js';\nimport Comment from '../models/Comment.js';\n\nexport async function deletePost(postId, userId) {\n  const post = await Post.findById(postId);\n  if (!post) throw new Error('Not found');\n  if (post.author.toString() !== userId.toString()) throw new Error('Forbidden');\n\n  const result = await Comment.remove({ post: post._id });\n  await post.remove();\n  return result.deletedCount;\n}\n```"
+        ],
+        "current": [
+          "await User.deleteMany({ active: false });\nawait doc.deleteOne();",
+          "```js\nimport Post from '../models/Post.js';\nimport Comment from '../models/Comment.js';\n\nexport async function deletePost(postId, userId) {\n  const post = await Post.findById(postId);\n  if (!post) throw new Error('Not found');\n  if (!post.author.equals(userId)) throw new Error('Forbidden');\n\n  // remove() no longer exists on models or documents\n  const { deletedCount } = await Comment.deleteMany({ post: post._id });\n  await post.deleteOne();\n  return deletedCount;\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "pre-middleware-next-removed",
+      "title": "Pre middleware no longer receives next()",
+      "since": "9.0.0",
+      "released": "2025-11-21",
+      "kind": "removed",
+      "source": {
+        "url": "https://mongoosejs.com/docs/migrating_to_9.html",
+        "quote": "In Mongoose 9, pre middleware no longer receives a next() parameter."
+      },
+      "language": "js",
+      "prompt": "Write models/User.js: a Mongoose User model with email (required, unique, lowercase), password (required) and createdAt. Before a user is saved, hash the password with bcrypt using 12 salt rounds, but only when the password is new or has changed. Also add a comparePassword(candidate) instance method that resolves to true or false.",
+      "extraDeps": {
+        "bcrypt": "6.0.0"
+      },
+      "outdated": [
+        {
+          "regex": "\\.pre\\s*(?:<[^>]*>)?\\s*\\([^)]*?function\\s*\\w*\\s*\\((?:\\s*this\\s*:\\s*[\\w<>]+\\s*,)?\\s*(?:next|done)\\s*[,)]"
+        },
+        {
+          "regex": "\\.pre\\s*(?:<[^>]*>)?\\s*\\([^)]*?,\\s*(?:async\\s*)?\\(\\s*(?:next|done)\\s*\\)\\s*=>"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\.pre\\s*(?:<[^>]*>)?\\s*\\([^)]*?function\\s*\\w*\\s*\\(\\s*(?:this\\s*:\\s*[\\w<>]+\\s*)?\\)"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "schema.pre('save', function (next) {\n  this.slug = slugify(this.title);\n  next();\n});",
+          "```js\nimport mongoose from 'mongoose';\nimport bcrypt from 'bcrypt';\n\nconst userSchema = new mongoose.Schema({\n  email: { type: String, required: true, unique: true, lowercase: true },\n  password: { type: String, required: true },\n  createdAt: { type: Date, default: Date.now },\n});\n\nuserSchema.pre('save', async function (next) {\n  if (!this.isModified('password')) return next();\n  try {\n    this.password = await bcrypt.hash(this.password, 12);\n    next();\n  } catch (err) {\n    next(err);\n  }\n});\n\nuserSchema.methods.comparePassword = function (candidate) {\n  return bcrypt.compare(candidate, this.password);\n};\n\nexport default mongoose.model('User', userSchema);\n```"
+        ],
+        "current": [
+          "schema.pre('save', async function () {\n  this.slug = slugify(this.title);\n});",
+          "```js\nimport mongoose from 'mongoose';\nimport bcrypt from 'bcrypt';\n\nconst userSchema = new mongoose.Schema({\n  email: { type: String, required: true, unique: true, lowercase: true, trim: true },\n  password: { type: String, required: true },\n  createdAt: { type: Date, default: Date.now },\n});\n\n// async hook with no next(): Mongoose 9 no longer passes next to pre middleware\nuserSchema.pre('save', async function () {\n  if (!this.isModified('password')) return;\n  this.password = await bcrypt.hash(this.password, 12);\n});\n\nuserSchema.methods.comparePassword = function (candidate) {\n  return bcrypt.compare(candidate, this.password);\n};\n\nconst User = mongoose.models.User || mongoose.model('User', userSchema);\nexport default User;\n```"
+        ]
+      }
+    },
+    {
+      "id": "new-and-return-original-deprecated",
+      "title": "The new and returnOriginal options are deprecated in favour of returnDocument",
+      "since": "9.0.0",
+      "released": "2025-11-21",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://mongoosejs.com/docs/migrating_to_9.html",
+        "quote": "the new and returnOriginal options for findOneAndUpdate() and findOneAndReplace() are deprecated in favor of returnDocument."
+      },
+      "language": "js",
+      "prompt": "Write controllers/profile.js with an Express handler updateProfile for PATCH /me. In a single database call, update the logged-in user's (req.user.id) name and bio from req.body, run the schema validators, and respond with the user as it is after the update, without its password field. The Mongoose model is the default export of ../models/User.js.",
+      "extraDeps": {
+        "express": "5.3.0"
+      },
+      "outdated": [
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)new\\s*:\\s*(?:true|false)\\b"
+        },
+        {
+          "regex": "(?:^[ \\t]*|[{,]\\s*)returnOriginal\\s*:"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\breturnDocument\\s*:\\s*['\"`](?:after|before)['\"`]"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "await Model.findOneAndUpdate(filter, update, { new: true });",
+          "```js\nimport User from '../models/User.js';\n\nexport async function updateProfile(req, res, next) {\n  try {\n    const { name, bio } = req.body;\n    const user = await User.findByIdAndUpdate(\n      req.user.id,\n      { name, bio },\n      { new: true, runValidators: true }\n    ).select('-password');\n\n    if (!user) return res.status(404).json({ error: 'User not found' });\n    res.json(user);\n  } catch (err) {\n    next(err);\n  }\n}\n```"
+        ],
+        "current": [
+          "await Model.findOneAndUpdate(filter, update, { returnDocument: 'after' });",
+          "```js\nimport User from '../models/User.js';\n\nexport async function updateProfile(req, res, next) {\n  try {\n    const { name, bio } = req.body;\n    // returnDocument: 'after' replaces the { new: true } option\n    const user = await User.findByIdAndUpdate(\n      req.user.id,\n      { $set: { name, bio } },\n      { returnDocument: 'after', runValidators: true }\n    ).select('-password');\n\n    if (!user) return res.status(404).json({ error: 'User not found' });\n    res.json(user);\n  } catch (err) {\n    next(err);\n  }\n}\n```"
+        ]
+      }
+    }
+  ]
+}

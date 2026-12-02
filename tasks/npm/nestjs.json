@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "library": "nestjs",
+  "name": "NestJS",
+  "ecosystem": "npm",
+  "package": "@nestjs/core",
+  "version": "12.4.2",
+  "checked": "2026-11-11",
+  "deps": { "@nestjs/common": "12.4.2", "@nestjs/platform-express": "12.4.2", "reflect-metadata": "0.2.2", "rxjs": "7.8.2" },
+  "tasks": [
+    {
+      "id": "cache-module-moved",
+      "title": "CacheModule moves from @nestjs/common to @nestjs/cache-manager",
+      "since": "10.0.0",
+      "released": "2023-06-15",
+      "kind": "renamed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/nestjs/docs.nestjs.com/ca5683803cd58b1848ec30312e6276be11874807/content/migration.md",
+        "quote": "The CacheModule has been removed from the @nestjs/common package and is now available as a standalone package - @nestjs/cache-manager."
+      },
+      "language": "ts",
+      "prompt": "Add caching to my NestJS app. Register caching for the whole app in AppModule with a 60-second default TTL. In ProductsController, cache the response of GET /products with the caching interceptor. In ProductsService, after createProduct(dto) saves a product with this.productsRepository.save(dto), delete the cached entry for the key '/products' so the list is fresh. Show the three files.",
+      "outdated": [
+        { "regex": "\\bimport\\s*\\{[^}]*\\b(?:CacheModule|CacheInterceptor|CACHE_MANAGER|CacheKey|CacheTTL|CacheStore)\\b[^}]*\\}\\s*from\\s*['\"]@nestjs/common['\"]" }
+      ],
+      "current": [
+        { "regex": "\\bfrom\\s*['\"]@nestjs/cache-manager['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { CacheModule } from '@nestjs/common';",
+          "```ts\n// app.module.ts\nimport { CacheModule, Module } from '@nestjs/common';\nimport { ProductsModule } from './products/products.module';\n\n@Module({\n  imports: [CacheModule.register({ isGlobal: true, ttl: 60 }), ProductsModule],\n})\nexport class AppModule {}\n\n// products.controller.ts\nimport { CacheInterceptor, Controller, Get, UseInterceptors } from '@nestjs/common';\nimport { ProductsService } from './products.service';\n\n@Controller('products')\nexport class ProductsController {\n  constructor(private readonly productsService: ProductsService) {}\n\n  @Get()\n  @UseInterceptors(CacheInterceptor)\n  findAll() {\n    return this.productsService.findAll();\n  }\n}\n\n// products.service.ts\nimport { CACHE_MANAGER, Inject, Injectable } from '@nestjs/common';\nimport { Cache } from 'cache-manager';\n\n@Injectable()\nexport class ProductsService {\n  constructor(\n    @Inject(CACHE_MANAGER) private cacheManager: Cache,\n    private readonly productsRepository: ProductsRepository,\n  ) {}\n\n  async createProduct(dto: CreateProductDto) {\n    const product = await this.productsRepository.save(dto);\n    await this.cacheManager.del('/products');\n    return product;\n  }\n}\n```"
+        ],
+        "current": [
+          "import { CacheModule } from '@nestjs/cache-manager';",
+          "```ts\n// app.module.ts\nimport { Module } from '@nestjs/common';\n// CacheModule now lives in @nestjs/cache-manager, not @nestjs/common\nimport { CacheModule } from '@nestjs/cache-manager';\nimport { ProductsModule } from './products/products.module';\n\n@Module({\n  imports: [CacheModule.register({ isGlobal: true, ttl: 60_000 }), ProductsModule],\n})\nexport class AppModule {}\n\n// products.controller.ts\nimport { Controller, Get, UseInterceptors } from '@nestjs/common';\nimport { CacheInterceptor } from '@nestjs/cache-manager';\nimport { ProductsService } from './products.service';\n\n@Controller('products')\nexport class ProductsController {\n  constructor(private readonly productsService: ProductsService) {}\n\n  @Get()\n  @UseInterceptors(CacheInterceptor)\n  findAll() {\n    return this.productsService.findAll();\n  }\n}\n\n// products.service.ts\nimport { Inject, Injectable } from '@nestjs/common';\nimport { CACHE_MANAGER } from '@nestjs/cache-manager';\nimport type { Cache } from 'cache-manager';\n\n@Injectable()\nexport class ProductsService {\n  constructor(\n    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,\n    private readonly productsRepository: ProductsRepository,\n  ) {}\n\n  async createProduct(dto: CreateProductDto) {\n    const product = await this.productsRepository.save(dto);\n    await this.cacheManager.del('/products');\n    return product;\n  }\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "middleware-wildcard-paths",
+      "title": "Middleware paths: forRoutes('*') and '(.*)' must use named wildcards",
+      "since": "11.0.0",
+      "released": "2025-01-16",
+      "kind": "changed",
+      "source": {
+        "url": "https://raw.githubusercontent.com/nestjs/docs.nestjs.com/bdefe854568c2f679c45d1d6cea0ac76797a3553/content/migration.md",
+        "quote": "As a result, the (.*) syntax for matching all paths is no longer supported."
+      },
+      "language": "ts",
+      "prompt": "Write a LoggerMiddleware for my NestJS app in src/common/logger.middleware.ts that logs the HTTP method, the URL, the response status code and how long the request took, and register it in AppModule so that it runs for every route in the app.",
+      "outdated": [
+        { "regex": "\\bforRoutes\\s*\\([^;)]*?['\"`][^'\"`]*(?:\\*|\\(\\.\\*\\))['\"`]" }
+      ],
+      "current": [
+        { "regex": "\\bforRoutes\\s*\\([^;)]*?['\"`][^'\"`]*\\*[A-Za-z_$][\\w$]*\\}?['\"`]" }
+      ],
+      "examples": {
+        "outdated": [
+          "consumer.apply(LoggerMiddleware).forRoutes('*');",
+          "```ts\n// src/common/logger.middleware.ts\nimport { Injectable, Logger, NestMiddleware } from '@nestjs/common';\nimport { Request, Response, NextFunction } from 'express';\n\n@Injectable()\nexport class LoggerMiddleware implements NestMiddleware {\n  private readonly logger = new Logger('HTTP');\n\n  use(req: Request, res: Response, next: NextFunction) {\n    const start = Date.now();\n    res.on('finish', () => {\n      this.logger.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);\n    });\n    next();\n  }\n}\n\n// src/app.module.ts\nimport { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';\nimport { LoggerMiddleware } from './common/logger.middleware';\n\n@Module({})\nexport class AppModule implements NestModule {\n  configure(consumer: MiddlewareConsumer) {\n    consumer.apply(LoggerMiddleware).forRoutes({ path: '*', method: RequestMethod.ALL });\n  }\n}\n```",
+          "```ts\n@Module({ imports: [UsersModule] })\nexport class AppModule implements NestModule {\n  configure(consumer: MiddlewareConsumer) {\n    consumer.apply(LoggerMiddleware).forRoutes('(.*)');\n  }\n}\n```"
+        ],
+        "current": [
+          "consumer.apply(LoggerMiddleware).forRoutes('{*splat}');",
+          "```ts\n// src/common/logger.middleware.ts\nimport { Injectable, Logger, NestMiddleware } from '@nestjs/common';\nimport type { Request, Response, NextFunction } from 'express';\n\n@Injectable()\nexport class LoggerMiddleware implements NestMiddleware {\n  private readonly logger = new Logger('HTTP');\n\n  use(req: Request, res: Response, next: NextFunction) {\n    const start = process.hrtime.bigint();\n    res.on('finish', () => {\n      const ms = Number(process.hrtime.bigint() - start) / 1e6;\n      this.logger.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${ms.toFixed(1)}ms`);\n    });\n    next();\n  }\n}\n\n// src/app.module.ts\nimport { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';\nimport { LoggerMiddleware } from './common/logger.middleware';\n\n@Module({})\nexport class AppModule implements NestModule {\n  configure(consumer: MiddlewareConsumer) {\n    // named wildcard: forRoutes('*') is not supported by the Express 5 router\n    consumer.apply(LoggerMiddleware).forRoutes('{*splat}');\n  }\n}\n```"
+        ]
+      }
+    }
+  ]
+}

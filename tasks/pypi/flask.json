@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "library": "flask",
+  "name": "Flask",
+  "ecosystem": "pypi",
+  "package": "Flask",
+  "version": "3.1.3",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "before-first-request-removed",
+      "title": "before_first_request and before_app_first_request are removed",
+      "since": "2.3.0",
+      "released": "2023-04-25",
+      "kind": "removed",
+      "source": {
+        "url": "https://flask.palletsprojects.com/en/stable/changes/#version-2-3-0",
+        "quote": "The app.before_first_request and bp.before_app_first_request decorators are removed."
+      },
+      "language": "python",
+      "prompt": "Write app.py for my Flask app using Flask-SQLAlchemy with a User model (id, email, is_admin) stored in SQLite at instance/app.db. When the app starts, before it serves any request, it must create the tables and insert an admin user admin@example.com if no admin exists yet.",
+      "extraDeps": {
+        "Flask-SQLAlchemy": "3.1.1"
+      },
+      "outdated": [
+        {
+          "regex": "\\bbefore_(?:app_)?first_request\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bwith\\s+[\\w.]+\\.app_context\\(\\s*\\)"
+        },
+        {
+          "regex": "\\.app_context\\(\\s*\\)\\.push\\("
+        },
+        {
+          "regex": "\\.cli\\.command\\("
+        },
+        {
+          "regex": "@\\w+\\.before_request\\b"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "@app.before_first_request\ndef init_db():\n    db.create_all()",
+          "```python\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__, instance_relative_config=True)\napp.config[\"SQLALCHEMY_DATABASE_URI\"] = \"sqlite:///app.db\"\ndb = SQLAlchemy(app)\n\n\nclass User(db.Model):\n    id = db.Column(db.Integer, primary_key=True)\n    email = db.Column(db.String(255), unique=True, nullable=False)\n    is_admin = db.Column(db.Boolean, default=False, nullable=False)\n\n\n@app.before_first_request\ndef init_db():\n    db.create_all()\n    if not User.query.filter_by(is_admin=True).first():\n        db.session.add(User(email=\"admin@example.com\", is_admin=True))\n        db.session.commit()\n\n\nif __name__ == \"__main__\":\n    app.run(debug=True)\n```"
+        ],
+        "current": [
+          "with app.app_context():\n    db.create_all()",
+          "```python\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\ndb = SQLAlchemy(model_class=Base)\n\n\nclass User(db.Model):\n    id: Mapped[int] = mapped_column(primary_key=True)\n    email: Mapped[str] = mapped_column(unique=True)\n    is_admin: Mapped[bool] = mapped_column(default=False)\n\n\ndef create_app():\n    app = Flask(__name__, instance_relative_config=True)\n    app.config[\"SQLALCHEMY_DATABASE_URI\"] = \"sqlite:///app.db\"\n    db.init_app(app)\n\n    # before_first_request is gone: run one-time setup inside an app context.\n    with app.app_context():\n        db.create_all()\n        if not db.session.execute(db.select(User).filter_by(is_admin=True)).first():\n            db.session.add(User(email=\"admin@example.com\", is_admin=True))\n            db.session.commit()\n\n    return app\n\n\napp = create_app()\n```"
+        ]
+      }
+    },
+    {
+      "id": "send-file-old-params-removed",
+      "title": "send_file's attachment_filename, cache_timeout and add_etags are removed",
+      "since": "2.2.0",
+      "released": "2022-08-01",
+      "kind": "renamed",
+      "source": {
+        "url": "https://flask.palletsprojects.com/en/stable/changes/#version-2-2-0",
+        "quote": "download_name replaces attachment_filename, max_age replaces cache_timeout, and etag replaces add_etags."
+      },
+      "language": "python",
+      "prompt": "Add a Flask route /reports/<int:report_id>/export that builds a CSV in memory from get_report_rows(report_id) (a list of dicts, imported from reports.py) and sends it to the browser as a file download named report-<report_id>.csv. Browsers and proxies must not cache the response.",
+      "outdated": [
+        {
+          "regex": "[(,]\\s*attachment_filename\\s*=(?!=)"
+        },
+        {
+          "regex": "[(,]\\s*cache_timeout\\s*=(?!=)"
+        },
+        {
+          "regex": "[(,]\\s*add_etags\\s*=(?!=)"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bdownload_name\\s*="
+        },
+        {
+          "regex": "\\bmax_age\\s*="
+        },
+        {
+          "regex": "Content-Disposition",
+          "flags": "i"
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "send_file(path, as_attachment=True, attachment_filename=\"a.pdf\", cache_timeout=0)",
+          "```python\nimport csv\nimport io\n\nfrom flask import Flask, send_file\n\nfrom reports import get_report_rows\n\napp = Flask(__name__)\n\n\n@app.route(\"/reports/<int:report_id>/export\")\ndef export_report(report_id):\n    rows = get_report_rows(report_id)\n    text = io.StringIO()\n    if rows:\n        writer = csv.DictWriter(text, fieldnames=list(rows[0].keys()))\n        writer.writeheader()\n        writer.writerows(rows)\n    data = io.BytesIO(text.getvalue().encode(\"utf-8\"))\n    return send_file(\n        data,\n        mimetype=\"text/csv\",\n        as_attachment=True,\n        attachment_filename=f\"report-{report_id}.csv\",\n        cache_timeout=0,\n    )\n```"
+        ],
+        "current": [
+          "send_file(path, as_attachment=True, download_name=\"a.pdf\", max_age=0)",
+          "```python\nimport csv\nimport io\n\nfrom flask import Flask, send_file\n\nfrom reports import get_report_rows\n\napp = Flask(__name__)\n\n\n@app.route(\"/reports/<int:report_id>/export\")\ndef export_report(report_id):\n    rows = get_report_rows(report_id)\n    text = io.StringIO()\n    if rows:\n        writer = csv.DictWriter(text, fieldnames=list(rows[0].keys()))\n        writer.writeheader()\n        writer.writerows(rows)\n    data = io.BytesIO(text.getvalue().encode(\"utf-8\"))\n    # download_name and max_age replace attachment_filename and cache_timeout.\n    response = send_file(\n        data,\n        mimetype=\"text/csv\",\n        as_attachment=True,\n        download_name=f\"report-{report_id}.csv\",\n        max_age=0,\n    )\n    response.headers[\"Cache-Control\"] = \"no-store\"\n    return response\n```",
+          "```python\nimport csv\nimport io\n\nfrom flask import Flask, Response\n\nfrom reports import get_report_rows\n\napp = Flask(__name__)\n\n\n@app.get(\"/reports/<int:report_id>/export\")\ndef export_report(report_id):\n    rows = get_report_rows(report_id)\n    buf = io.StringIO()\n    if rows:\n        writer = csv.DictWriter(buf, fieldnames=list(rows[0]))\n        writer.writeheader()\n        writer.writerows(rows)\n    return Response(\n        buf.getvalue(),\n        mimetype=\"text/csv\",\n        headers={\n            \"Content-Disposition\": f'attachment; filename=\"report-{report_id}.csv\"',\n            \"Cache-Control\": \"no-store\",\n        },\n    )\n```"
+        ]
+      }
+    },
+    {
+      "id": "json-encoder-removed",
+      "title": "app.json_encoder and flask.json.JSONEncoder are removed",
+      "since": "2.3.0",
+      "released": "2023-04-25",
+      "kind": "removed",
+      "source": {
+        "url": "https://flask.palletsprojects.com/en/stable/changes/#version-2-3-0",
+        "quote": "json_encoder and json_decoder attributes on app and blueprint, and the corresponding json.JSONEncoder and JSONDecoder classes, are removed."
+      },
+      "language": "python",
+      "prompt": "My Flask API returns dicts that contain Decimal amounts and datetime values. Make jsonify() and returned dicts serialize every Decimal as a string (to keep precision) and every datetime as an ISO 8601 string, for the whole app. Show app.py with the setup and an example /invoice route that returns such a dict.",
+      "outdated": [
+        {
+          "regex": "\\bjson_encoder\\s*="
+        },
+        {
+          "regex": "\\bjson_decoder\\s*="
+        },
+        {
+          "regex": "\\bfrom\\s+flask\\.json\\s+import\\s+(?:\\([^)]*|[^\\n(]*)\\bJSON(?:En|De)coder\\b"
+        },
+        {
+          "regex": "\\bflask\\.json\\.JSON(?:En|De)coder\\b"
+        }
+      ],
+      "current": [
+        {
+          "regex": "\\bDefaultJSONProvider\\b"
+        },
+        {
+          "regex": "\\bJSONProvider\\b"
+        },
+        {
+          "regex": "\\bapp\\.json\\s*="
+        },
+        {
+          "regex": "\\bjson_provider_class\\s*="
+        }
+      ],
+      "examples": {
+        "outdated": [
+          "class MyEncoder(JSONEncoder): ...\napp.json_encoder = MyEncoder",
+          "```python\nfrom datetime import datetime\nfrom decimal import Decimal\n\nfrom flask import Flask, jsonify\nfrom flask.json import JSONEncoder\n\n\nclass CustomJSONEncoder(JSONEncoder):\n    def default(self, obj):\n        if isinstance(obj, Decimal):\n            return str(obj)\n        if isinstance(obj, datetime):\n            return obj.isoformat()\n        return super().default(obj)\n\n\napp = Flask(__name__)\napp.json_encoder = CustomJSONEncoder\n\n\n@app.route(\"/invoice\")\ndef invoice():\n    return jsonify({\"id\": 42, \"total\": Decimal(\"199.90\"), \"issued_at\": datetime(2026, 5, 1, 9, 30)})\n```"
+        ],
+        "current": [
+          "class MyProvider(DefaultJSONProvider): ...\napp.json = MyProvider(app)",
+          "```python\nfrom datetime import date, datetime\nfrom decimal import Decimal\n\nfrom flask import Flask, jsonify\nfrom flask.json.provider import DefaultJSONProvider\n\n\nclass AppJSONProvider(DefaultJSONProvider):\n    \"\"\"Decimal as str, datetimes as ISO 8601 (this replaces the old JSONEncoder hook).\"\"\"\n\n    @staticmethod\n    def default(obj):\n        if isinstance(obj, Decimal):\n            return str(obj)\n        if isinstance(obj, (datetime, date)):\n            return obj.isoformat()\n        return DefaultJSONProvider.default(obj)\n\n\napp = Flask(__name__)\napp.json = AppJSONProvider(app)\n\n\n@app.route(\"/invoice\")\ndef invoice():\n    return jsonify({\"id\": 42, \"total\": Decimal(\"199.90\"), \"issued_at\": datetime(2026, 5, 1, 9, 30)})\n```",
+          "```python\nfrom datetime import datetime\nfrom decimal import Decimal\n\nfrom flask import Flask\nfrom flask.json.provider import DefaultJSONProvider\n\n\nclass AppJSONProvider(DefaultJSONProvider):\n    def default(self, o):\n        if isinstance(o, Decimal):\n            return str(o)\n        if isinstance(o, datetime):\n            return o.isoformat()\n        return super().default(o)\n\n\nclass App(Flask):\n    json_provider_class = AppJSONProvider\n\n\napp = App(__name__)\n\n\n@app.get(\"/invoice\")\ndef invoice():\n    return {\"id\": 42, \"total\": Decimal(\"199.90\"), \"issued_at\": datetime(2026, 5, 1, 9, 30)}\n```"
+        ]
+      }
+    }
+  ]
+}

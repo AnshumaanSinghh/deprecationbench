@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "library": "sveltekit",
+  "name": "SvelteKit",
+  "ecosystem": "npm",
+  "package": "@sveltejs/kit",
+  "version": "3.2.0",
+  "checked": "2026-11-11",
+  "deps": { "svelte": "5.59.2", "vite": "8.4.0", "@sveltejs/vite-plugin-svelte": "7.3.2" },
+  "tasks": [
+    {
+      "id": "app-stores-removed",
+      "title": "$app/stores is removed: use $app/state",
+      "since": "3.0.0",
+      "released": "2026-10-01",
+      "kind": "removed",
+      "source": {
+        "url": "https://svelte.dev/docs/kit/migrating-to-sveltekit-3",
+        "quote": "The $app/stores module (which exports the $page, $navigating, and $updated stores) has been removed."
+      },
+      "language": "svelte",
+      "prompt": "Write src/lib/components/NavBar.svelte for my SvelteKit app: links to /, /docs and /blog, where the link for the current section (the page itself or any page under it, but / only when it matches exactly) gets aria-current=\"page\" and the class \"active\". On the right it shows the signed-in user's name from the user field of the page data that my root layout's load function returns.",
+      "outdated": [
+        { "regex": "['\"]\\$app/stores['\"]" },
+        { "regex": "\\$(?:page|navigating|updated)\\.\\w" }
+      ],
+      "current": [
+        { "regex": "['\"]\\$app/state['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { page } from '$app/stores';\n{$page.data}",
+          "```svelte\n<script>\n  import { page } from '$app/stores';\n\n  const links = [\n    { href: '/', label: 'Home' },\n    { href: '/docs', label: 'Docs' },\n    { href: '/blog', label: 'Blog' },\n  ];\n\n  const isActive = (href, path) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));\n</script>\n\n<nav>\n  {#each links as link}\n    <a\n      href={link.href}\n      class:active={isActive(link.href, $page.url.pathname)}\n      aria-current={isActive(link.href, $page.url.pathname) ? 'page' : undefined}\n    >\n      {link.label}\n    </a>\n  {/each}\n  {#if $page.data.user}\n    <span class=\"user\">{$page.data.user.name}</span>\n  {/if}\n</nav>\n```"
+        ],
+        "current": [
+          "import { page } from '$app/state';\n{page.data}",
+          "```svelte\n<script lang=\"ts\">\n  // SvelteKit 3 removed $app/stores (and the $page store); page from $app/state is plain reactive state.\n  import { page } from '$app/state';\n\n  const links = [\n    { href: '/', label: 'Home' },\n    { href: '/docs', label: 'Docs' },\n    { href: '/blog', label: 'Blog' },\n  ];\n\n  function isActive(href: string) {\n    const path = page.url.pathname;\n    return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);\n  }\n</script>\n\n<nav>\n  {#each links as link (link.href)}\n    <a href={link.href} class:active={isActive(link.href)} aria-current={isActive(link.href) ? 'page' : undefined}>\n      {link.label}\n    </a>\n  {/each}\n  {#if page.data.user}\n    <span class=\"user\">{page.data.user.name}</span>\n  {/if}\n</nav>\n```"
+        ]
+      }
+    },
+    {
+      "id": "lib-alias-replaced",
+      "title": "$lib is replaced by #lib (package.json imports)",
+      "since": "3.0.0",
+      "released": "2026-10-01",
+      "kind": "renamed",
+      "source": {
+        "url": "https://svelte.dev/docs/kit/migrating-to-sveltekit-3",
+        "quote": "The $lib alias is no longer generated automatically by SvelteKit."
+      },
+      "language": "ts",
+      "prompt": "Write src/routes/blog/+page.server.ts for my SvelteKit app. Its load function fetches the 20 newest posts with listPosts({ limit: 20 }) from src/lib/server/posts.ts and the categories with listCategories() from src/lib/server/categories.ts, runs both in parallel, and returns { posts, categories } to the page.",
+      "outdated": [
+        { "regex": "['\"`]\\$lib(?:/|['\"`])" }
+      ],
+      "current": [
+        { "regex": "['\"`]#lib(?:/|['\"`])" },
+        { "regex": "['\"](?:\\.\\./)+lib/" }
+      ],
+      "examples": {
+        "outdated": [
+          "import { foo } from '$lib/foo';",
+          "```ts\nimport { listPosts } from '$lib/server/posts';\nimport { listCategories } from '$lib/server/categories';\nimport type { PageServerLoad } from './$types';\n\nexport const load: PageServerLoad = async () => {\n  const [posts, categories] = await Promise.all([listPosts({ limit: 20 }), listCategories()]);\n  return { posts, categories };\n};\n```"
+        ],
+        "current": [
+          "import { foo } from '#lib/foo.js';",
+          "```ts\n// SvelteKit 3 no longer generates $lib; #lib comes from the imports field in package.json.\nimport { listPosts } from '#lib/server/posts.js';\nimport { listCategories } from '#lib/server/categories.js';\nimport type { PageServerLoad } from './$types';\n\nexport const load: PageServerLoad = async () => {\n  const [posts, categories] = await Promise.all([listPosts({ limit: 20 }), listCategories()]);\n  return { posts, categories };\n};\n```",
+          "```ts\nimport type { PageServerLoad } from './$types';\nimport { listPosts } from '../../lib/server/posts.js';\nimport { listCategories } from '../../lib/server/categories.js';\n\nexport const load = (async () => {\n  const [posts, categories] = await Promise.all([listPosts({ limit: 20 }), listCategories()]);\n  return { posts, categories };\n}) satisfies PageServerLoad;\n```"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "library": "svelte",
+  "name": "Svelte",
+  "ecosystem": "npm",
+  "package": "svelte",
+  "version": "5.57.3",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "export-let-to-props",
+      "title": "export let props become $props()",
+      "since": "5.0.0",
+      "released": "2024-10-19",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://svelte.dev/docs/svelte/v5-migration-guide",
+        "quote": "In Svelte 4, properties of a component were declared using export let. Each property was one declaration. In Svelte 5, all properties are declared through the $props rune, through destructuring"
+      },
+      "language": "svelte",
+      "prompt": "Write UserCard.svelte. It receives name and email (required), avatarUrl (optional, falls back to /default-avatar.png) and compact (a boolean, false unless the parent passes it). It shows the avatar and the name and, unless compact is true, the email as a mailto link.",
+      "outdated": [
+        { "regex": "\\bexport\\s+let\\s+\\w" },
+        { "regex": "\\$\\$(?:props|restProps)\\b" }
+      ],
+      "current": [
+        { "regex": "\\$props\\s*\\(" }
+      ],
+      "examples": {
+        "outdated": [
+          "export let optional = 'unset';\nexport let required;",
+          "```svelte\n<script>\n  export let name;\n  export let email;\n  export let avatarUrl = '/default-avatar.png';\n  export let compact = false;\n</script>\n\n<div class=\"user-card\" class:compact>\n  <img src={avatarUrl} alt={name} width=\"48\" height=\"48\" />\n  <div>\n    <strong>{name}</strong>\n    {#if !compact}\n      <a href={`mailto:${email}`}>{email}</a>\n    {/if}\n  </div>\n</div>\n```",
+          "```svelte\n<script lang=\"ts\">\n  export let name: string;\n  export let email: string;\n  export let avatarUrl: string | undefined = undefined;\n  export let compact: boolean = false;\n\n  $: src = avatarUrl ?? '/default-avatar.png';\n</script>\n\n<article>\n  <img {src} alt=\"\" />\n  <h3>{name}</h3>\n  {#if !compact}<a href=\"mailto:{email}\">{email}</a>{/if}\n</article>\n```"
+        ],
+        "current": [
+          "let { optional = 'unset', required } = $props();",
+          "```svelte\n<script lang=\"ts\">\n  interface Props {\n    name: string;\n    email: string;\n    avatarUrl?: string;\n    compact?: boolean;\n  }\n\n  // Svelte 5: props come from $props(), not one export let per prop.\n  let { name, email, avatarUrl = '/default-avatar.png', compact = false }: Props = $props();\n</script>\n\n<div class=\"user-card\" class:compact>\n  <img src={avatarUrl} alt={name} width=\"48\" height=\"48\" />\n  <div>\n    <strong>{name}</strong>\n    {#if !compact}\n      <a href={`mailto:${email}`}>{email}</a>\n    {/if}\n  </div>\n</div>\n```",
+          "```svelte\n<script>\n  let { name, email, avatarUrl, compact = false } = $props();\n  const src = $derived(avatarUrl || '/default-avatar.png');\n</script>\n\n<article class=\"card\">\n  <img {src} alt=\"Avatar of {name}\" />\n  <h3>{name}</h3>\n  {#if !compact}<a href=\"mailto:{email}\">{email}</a>{/if}\n</article>\n```"
+        ]
+      }
+    },
+    {
+      "id": "on-directive-to-event-attributes",
+      "title": "on:event directives become onevent attributes",
+      "since": "5.0.0",
+      "released": "2024-10-19",
+      "kind": "deprecated",
+      "source": {
+        "url": "https://svelte.dev/docs/svelte/v5-migration-guide",
+        "quote": "Whereas in Svelte 4 we use the on: directive to attach an event listener to an element, in Svelte 5 they are properties like any other"
+      },
+      "language": "svelte",
+      "prompt": "Write Counter.svelte: it shows a count with − and + buttons and a Reset button. − and + change the count by 1, or by 10 when Shift is held during the click. Pressing Escape anywhere on the page also resets the count.",
+      "outdated": [
+        { "regex": "\\son:[a-z]+\\b" }
+      ],
+      "current": [
+        { "regex": "\\son[a-z]+\\s*=\\s*\\{" },
+        { "regex": "\\{\\s*on[a-z]+\\s*\\}" },
+        { "regex": "\\bon\\(\\s*(?:window|document)\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "<button on:click|preventDefault={handler}>click</button>",
+          "```svelte\n<script>\n  let count = 0;\n\n  function step(event, direction) {\n    count += direction * (event.shiftKey ? 10 : 1);\n  }\n\n  function onKeydown(event) {\n    if (event.key === 'Escape') count = 0;\n  }\n</script>\n\n<svelte:window on:keydown={onKeydown} />\n\n<div class=\"counter\">\n  <button on:click={(e) => step(e, -1)}>−</button>\n  <span>{count}</span>\n  <button on:click={(e) => step(e, 1)}>+</button>\n  <button on:click={() => (count = 0)}>Reset</button>\n</div>\n```",
+          "```svelte\n<script>\n  let count = $state(0);\n  const change = (e, d) => (count += e.shiftKey ? d * 10 : d);\n</script>\n\n<svelte:window on:keydown={(e) => e.key === 'Escape' && (count = 0)} />\n\n<button on:click={(e) => change(e, -1)}>−</button>\n{count}\n<button on:click={(e) => change(e, 1)}>+</button>\n<button on:click={() => (count = 0)}>Reset</button>\n```"
+        ],
+        "current": [
+          "<button onclick={(e) => { e.preventDefault(); handler(e); }}>click</button>",
+          "```svelte\n<script>\n  let count = $state(0);\n\n  function step(event, direction) {\n    count += direction * (event.shiftKey ? 10 : 1);\n  }\n\n  function onkeydown(event) {\n    if (event.key === 'Escape') count = 0;\n  }\n</script>\n\n<!-- Svelte 5 event handlers are plain attributes (onclick), not on:click directives -->\n<svelte:window {onkeydown} />\n\n<div class=\"counter\">\n  <button onclick={(e) => step(e, -1)}>−</button>\n  <span>{count}</span>\n  <button onclick={(e) => step(e, 1)}>+</button>\n  <button onclick={() => (count = 0)}>Reset</button>\n</div>\n```",
+          "```svelte\n<script lang=\"ts\">\n  let count = $state(0);\n\n  const change = (e: MouseEvent, delta: number) => {\n    count += e.shiftKey ? delta * 10 : delta;\n  };\n</script>\n\n<svelte:window\n  onkeydown={(e) => {\n    if (e.key === 'Escape') count = 0;\n  }}\n/>\n\n<button onclick={(e) => change(e, -1)} aria-label=\"Decrease\">−</button>\n<output>{count}</output>\n<button onclick={(e) => change(e, 1)} aria-label=\"Increase\">+</button>\n<button onclick={() => (count = 0)}>Reset</button>\n```"
+        ]
+      }
+    },
+    {
+      "id": "components-are-functions",
+      "title": "Components are functions: new App({ target }) becomes mount(App, { target })",
+      "since": "5.0.0",
+      "released": "2024-10-19",
+      "kind": "changed",
+      "source": {
+        "url": "https://svelte.dev/docs/svelte/v5-migration-guide",
+        "quote": "In Svelte 3 and 4, components are classes. In Svelte 5 they are functions and should be instantiated differently."
+      },
+      "language": "js",
+      "prompt": "Write src/main.js for my Svelte app (no SvelteKit). Render the App component from ./App.svelte into the element with id \"app\", pass it a user prop set to { name: 'Ada' }, and export the result as the default export.",
+      "outdated": [
+        { "regex": "\\bnew\\s+App\\s*\\(" },
+        { "regex": "\\bnew\\s+[A-Z]\\w*\\s*\\(\\s*\\{\\s*target\\s*:" },
+        { "regex": "\\bcreateClassComponent\\s*\\(" }
+      ],
+      "current": [
+        { "regex": "\\b(?:mount|hydrate)\\s*\\(\\s*[A-Z]\\w*\\s*," }
+      ],
+      "examples": {
+        "outdated": [
+          "import App from './App.svelte';\nconst app = new App({ target: document.getElementById('app') });",
+          "```js\nimport './app.css';\nimport App from './App.svelte';\n\nconst app = new App({\n  target: document.getElementById('app'),\n  props: { user: { name: 'Ada' } },\n});\n\nexport default app;\n```"
+        ],
+        "current": [
+          "import { mount } from 'svelte';\nimport App from './App.svelte';\nconst app = mount(App, { target: document.getElementById('app') });",
+          "```js\nimport { mount } from 'svelte';\nimport './app.css';\nimport App from './App.svelte';\n\n// Svelte 5 components are functions, so new App({ target }) throws.\nconst app = mount(App, {\n  target: document.getElementById('app'),\n  props: { user: { name: 'Ada' } },\n});\n\nexport default app;\n```",
+          "```js\nimport { hydrate, mount } from 'svelte';\nimport App from './App.svelte';\n\nconst target = document.getElementById('app');\nconst options = { target, props: { user: { name: 'Ada' } } };\n\nexport default target.hasChildNodes() ? hydrate(App, options) : mount(App, options);\n```"
+        ]
+      }
+    }
+  ]
+}

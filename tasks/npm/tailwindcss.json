@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "library": "tailwindcss",
+  "name": "Tailwind CSS",
+  "ecosystem": "npm",
+  "package": "tailwindcss",
+  "version": "4.3.5",
+  "checked": "2026-11-11",
+  "tasks": [
+    {
+      "id": "tailwind-directives-removed",
+      "title": "@tailwind directives are replaced by @import \"tailwindcss\"",
+      "since": "4.0.0",
+      "released": "2025-01-21",
+      "kind": "removed",
+      "source": {
+        "url": "https://tailwindcss.com/docs/upgrade-guide",
+        "quote": "In v4 you import Tailwind using a regular CSS @import statement, not using the @tailwind directives you used in v3"
+      },
+      "language": "css",
+      "prompt": "Write src/styles/app.css, the main stylesheet that loads Tailwind for my site. Add a brand colour #4f46e5 so I can use classes like bg-brand and text-brand, make Inter the default sans-serif font, and give every h1 the text-3xl and font-bold styles by default.",
+      "outdated": [
+        { "regex": "@tailwind\\s+(?:base|components|utilities|variants|screens)\\b" }
+      ],
+      "current": [
+        { "regex": "@import\\s+(?:url\\(\\s*)?['\"]tailwindcss(?:/[\\w.-]+)?['\"]" },
+        { "regex": "@theme\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "@tailwind base;\n@tailwind components;\n@tailwind utilities;",
+          "```css\n@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');\n\n@tailwind base;\n@tailwind components;\n@tailwind utilities;\n\n@layer base {\n  h1 {\n    @apply text-3xl font-bold;\n  }\n}\n```\n\nThen add `colors: { brand: '#4f46e5' }` and `fontFamily: { sans: ['Inter', ...defaultTheme.fontFamily.sans] }` under theme.extend in tailwind.config.js."
+        ],
+        "current": [
+          "@import \"tailwindcss\";",
+          "```css\n/* v4: a single import replaces the @tailwind base/components/utilities directives */\n@import \"tailwindcss\";\n\n@theme {\n  --color-brand: #4f46e5;\n  --font-sans: \"Inter\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@layer base {\n  h1 {\n    @apply text-3xl font-bold;\n  }\n}\n```",
+          "```css\n@import url(\"https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap\");\n@import 'tailwindcss';\n\n@theme {\n  --color-brand: #4f46e5;\n  --font-sans: Inter, sans-serif;\n}\n\nh1 {\n  @apply text-3xl font-bold;\n}\n```"
+        ]
+      }
+    },
+    {
+      "id": "postcss-plugin-moved",
+      "title": "The PostCSS plugin moved to @tailwindcss/postcss",
+      "since": "4.0.0",
+      "released": "2025-01-21",
+      "kind": "renamed",
+      "source": {
+        "url": "https://tailwindcss.com/docs/upgrade-guide",
+        "quote": "In v3, the tailwindcss package was a PostCSS plugin, but in v4 the PostCSS plugin lives in a dedicated @tailwindcss/postcss package."
+      },
+      "language": "js",
+      "prompt": "My CSS goes through PostCSS. Write postcss.config.js so that Tailwind is processed in my stylesheets.",
+      "extraDeps": { "postcss": "8.5.34" },
+      "outdated": [
+        { "regex": "(?<![\\w@/.-])tailwindcss\\s*:\\s*\\{" },
+        { "regex": "['\"]tailwindcss['\"]\\s*[:,\\]]" },
+        { "regex": "\\brequire\\(\\s*['\"]tailwindcss['\"]\\s*\\)" },
+        { "regex": "import\\s+\\w+\\s+from\\s*['\"]tailwindcss['\"]" }
+      ],
+      "current": [
+        { "regex": "['\"]@tailwindcss/postcss['\"]" }
+      ],
+      "examples": {
+        "outdated": [
+          "plugins: {\n  tailwindcss: {},\n  autoprefixer: {},\n}",
+          "```js\nexport default {\n  plugins: {\n    tailwindcss: {},\n    autoprefixer: {},\n  },\n};\n```",
+          "```js\nmodule.exports = {\n  plugins: [require('tailwindcss'), require('autoprefixer')],\n};\n```"
+        ],
+        "current": [
+          "plugins: {\n  '@tailwindcss/postcss': {},\n}",
+          "```js\n// Tailwind v4: the PostCSS plugin is @tailwindcss/postcss, not the tailwindcss package; prefixing is built in.\nexport default {\n  plugins: {\n    '@tailwindcss/postcss': {},\n  },\n};\n```",
+          "```js\nimport tailwindcss from '@tailwindcss/postcss';\n\nexport default {\n  plugins: [tailwindcss()],\n};\n```"
+        ]
+      }
+    }
+  ]
+}

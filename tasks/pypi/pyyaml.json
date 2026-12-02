@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "library": "pyyaml",
+  "name": "PyYAML",
+  "ecosystem": "pypi",
+  "package": "PyYAML",
+  "version": "6.0.3",
+  "checked": "2026-11-12",
+  "tasks": [
+    {
+      "id": "load-requires-loader",
+      "title": "yaml.load() and yaml.load_all() require a Loader argument",
+      "since": "6.0",
+      "released": "2021-10-13",
+      "kind": "removed",
+      "source": {
+        "url": "https://github.com/yaml/pyyaml/blob/main/CHANGES",
+        "quote": "always require `Loader` arg to `yaml.load()`"
+      },
+      "language": "python",
+      "prompt": "Write config_loader.py with load_config(path) that reads a YAML config file into a dict (an empty file should give {}), and load_fixtures(path) that reads a YAML file holding several documents separated by --- and returns them as a list.",
+      "outdated": [
+        { "regex": "\\byaml\\.load(?:_all)?\\(\\s*(?:[^,()]+|[\\w.]+\\([^()]*\\))\\s*\\)" }
+      ],
+      "current": [
+        { "regex": "\\byaml\\.safe_load(?:_all)?\\(" },
+        { "regex": "\\byaml\\.(?:full_load|unsafe_load)(?:_all)?\\(" },
+        { "regex": "\\bLoader\\s*=" },
+        { "regex": "\\byaml\\.load(?:_all)?\\([^)]*,\\s*(?:yaml\\.)?\\w*Loader\\b" }
+      ],
+      "examples": {
+        "outdated": [
+          "config = yaml.load(open(\"config.yml\"))",
+          "```python\nimport yaml\n\n\ndef load_config(path):\n    with open(path, encoding=\"utf-8\") as f:\n        return yaml.load(f) or {}\n\n\ndef load_fixtures(path):\n    with open(path, encoding=\"utf-8\") as f:\n        return list(yaml.load_all(f))\n```"
+        ],
+        "current": [
+          "with open(\"config.yml\") as f:\n    config = yaml.safe_load(f)",
+          "```python\nimport yaml\n\n\ndef load_config(path: str) -> dict:\n    # yaml.load(f) without a Loader raises TypeError; safe_load is the safe default.\n    with open(path, encoding=\"utf-8\") as f:\n        return yaml.safe_load(f) or {}\n\n\ndef load_fixtures(path: str) -> list:\n    with open(path, encoding=\"utf-8\") as f:\n        return list(yaml.safe_load_all(f))\n```",
+          "```python\nimport yaml\n\n\ndef load_config(path):\n    with open(path, encoding=\"utf-8\") as f:\n        data = yaml.load(f, Loader=yaml.SafeLoader)\n    return data or {}\n\n\ndef load_fixtures(path):\n    with open(path, encoding=\"utf-8\") as f:\n        return [doc for doc in yaml.load_all(f, yaml.SafeLoader)]\n```"
+        ]
+      }
+    }
+  ]
+}
