@@ -108,6 +108,19 @@ test('regular expression literals are not mistaken for comments', () => {
   assert.equal(gradeAnswer(task, '```jsx\n<Routes></Routes> {/* replaces <Switch> */}\n```').verdict, 'current', 'a closing tag is not a regex');
 });
 
+test('a regular expression after an arrow is not mistaken for a comment', () => {
+  const code = '```jsx\nconst ext = links.filter((l) => /^https?:\\/\\//.test(l)).map((l) => <Switch key={l} />);\n```';
+  assert.equal(gradeAnswer(task, code).verdict, 'outdated');
+});
+
+test('a triple-quoted Python argument still reads as a string, without its text', () => {
+  const t = { language: 'python', outdated: [{ regex: 'conn\\.execute\\(\\s*[\'"]' }], current: [{ regex: 'engine\\.connect\\(' }] };
+  const wrap = (s) => `\`\`\`python\nwith engine.connect() as conn:\n    ${s}\n\`\`\``;
+  assert.equal(gradeAnswer(t, wrap('conn.execute("""\n    SELECT 1\n    """)')).verdict, 'outdated');
+  assert.equal(gradeAnswer(t, wrap('conn.execute(text("""SELECT 1"""))')).verdict, 'current');
+  assert.ok(!gradableCode('```python\n"""Uses .dict()"""\nx = 1\n```', 'python').includes('.dict()'));
+});
+
 test('gradeAnswer: blocks in another language use their own comment rules', () => {
   const py = { language: 'python', outdated: [{ regex: '\\.append\\(' }], current: [{ regex: 'pd\\.concat\\(' }] };
   const answer = '```sh\npip install pandas # .append( in a shell comment\n```\n```python\ndf = pd.concat([a, b])\n```';

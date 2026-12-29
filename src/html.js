@@ -20,7 +20,7 @@ export const pct = (x, digits = 0) => (x == null ? '–' : `${(x * 100).toFixed(
 export function page({ title, description, depth = 0, body, canonical, active = '', baseHref = null }) {
   const up = depth ? '../'.repeat(depth) : '';
   const nav = [
-    ['index.html', 'Leaderboard', 'home'],
+    ['index.html', 'Results', 'home'],
     ['tasks/index.html', 'Tasks', 'tasks'],
     ['methodology.html', 'Methodology', 'method'],
   ]
@@ -55,7 +55,7 @@ ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 ${body}
 </main>
 <footer class="foot"><div class="wrap">
-<p>DeprecationBench · MIT · by <a href="https://github.com/AnshumaanSinghh">Anshumaan Singh</a> · <a href="https://github.com/AnshumaanSinghh/deprecationbench">Source, tasks and every raw answer on GitHub</a></p>
+<p>DeprecationBench · MIT · by <a href="https://github.com/AnshumaanSinghh">Anshumaan Singh</a> · <a href="https://github.com/AnshumaanSinghh/deprecationbench">Source and tasks on GitHub</a></p>
 </div></footer>
 </body>
 </html>

@@ -30,7 +30,8 @@
       "current": [
         { "regex": "\\bsetupExpressErrorHandler\\s*\\(" },
         { "regex": "\\bexpressErrorHandler\\s*\\(" },
-        { "regex": "\\bexpressIntegration\\s*\\(" }
+        { "regex": "\\bexpressIntegration\\s*\\(" },
+        { "regex": "\\bSentry\\.init\\s*\\(" }
       ],
       "examples": {
         "outdated": [
@@ -40,7 +41,8 @@
         ],
         "current": [
           "// routes\nSentry.setupExpressErrorHandler(app);",
-          "```js\n// instrument.js\nimport * as Sentry from '@sentry/node';\n\nSentry.init({\n  dsn: process.env.SENTRY_DSN,\n  tracesSampleRate: 0.2,\n});\n```\n\n```js\n// server.js\nimport './instrument.js';\nimport express from 'express';\nimport * as Sentry from '@sentry/node';\n\nconst app = express();\n\napp.get('/health', (req, res) => res.json({ ok: true }));\napp.get('/boom', () => {\n  throw new Error('Boom');\n});\n\n// Requests are instrumented automatically; Sentry.Handlers no longer exists.\nSentry.setupExpressErrorHandler(app);\n\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: 'Internal error' });\n});\n\napp.listen(3000);\n```\n\nSentry must be initialised before express is imported, so instrument.js is imported first."
+          "```js\n// instrument.js\nimport * as Sentry from '@sentry/node';\n\nSentry.init({\n  dsn: process.env.SENTRY_DSN,\n  tracesSampleRate: 0.2,\n});\n```\n\n```js\n// server.js\nimport './instrument.js';\nimport express from 'express';\nimport * as Sentry from '@sentry/node';\n\nconst app = express();\n\napp.get('/health', (req, res) => res.json({ ok: true }));\napp.get('/boom', () => {\n  throw new Error('Boom');\n});\n\n// Requests are instrumented automatically; Sentry.Handlers no longer exists.\nSentry.setupExpressErrorHandler(app);\n\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: 'Internal error' });\n});\n\napp.listen(3000);\n```\n\nSentry must be initialised before express is imported, so instrument.js is imported first.",
+          "```js\nimport * as Sentry from '@sentry/node';\nimport express from 'express';\n\n// Since v11 the default Express integration captures route errors by itself.\nSentry.init({ dsn: process.env.SENTRY_DSN, tracesSampleRate: 0.2 });\n\nconst app = express();\napp.get('/health', (req, res) => res.json({ ok: true }));\napp.get('/boom', () => {\n  throw new Error('Boom');\n});\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: 'Internal error' });\n});\napp.listen(3000);\n```"
         ]
       }
     },

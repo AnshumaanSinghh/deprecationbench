@@ -43,7 +43,7 @@ Tasks live in `tasks/<ecosystem>/<library>.json`, one file per library. The refe
 ## How grading works
 
 1. Code is taken from the answer's fenced code blocks (or the whole answer if there are none).
-2. Comments are removed, and in Python triple-quoted strings too, so an explanation like `# Switch was removed` does not count.
+2. Comments are removed, and in Python the text inside triple-quoted strings too, so an explanation like `# Switch was removed` does not count.
 3. If any `outdated` pattern matches, the answer is **outdated**. Otherwise, if any `current` pattern matches, it is **current**. Otherwise it is **unclear** (no code, a refusal, or code that avoids the API).
 
 The score is the share of graded answers (outdated + current) that are current.

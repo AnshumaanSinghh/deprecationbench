@@ -15,7 +15,7 @@
       "kind": "changed",
       "source": {
         "url": "https://firebase.google.com/docs/web/modular-upgrade",
-        "quote": "Note how the code to form a query is very different in the modular API; there is no chaining, and methods such as query or where are now exposed as free functions."
+        "quote": "Note how the code to form a query is very different in the modular API. Specifically, there isn't any chaining, and methods such as query or where are now exposed as free functions."
       },
       "language": "js",
       "prompt": "Write src/tasks.js for my web app's Cloud Firestore data. The initialized Firebase app is the default export of ./firebase.js, and tasks live in the `tasks` collection. I need getOpenTasks(userId), which returns that user's tasks where done is false, newest first by createdAt, as plain objects that include the document id; addTask(userId, title), which creates a task with done set to false and a server-side createdAt timestamp; and completeTask(taskId), which sets done to true.",
@@ -70,7 +70,7 @@
       "kind": "changed",
       "source": {
         "url": "https://firebase.google.com/docs/web/modular-upgrade",
-        "quote": "The onAuthStateChanged function is not chained from the auth instance as it would be in the namespaced API; instead, it's a free function which takes auth as its first parameter."
+        "quote": "The onAuthStateChanged function isn't chained from the auth instance as it would be in the namespaced API. Instead, it's a free function which takes auth as its first parameter."
       },
       "language": "js",
       "prompt": "Write src/auth.js for my web app using Firebase Authentication. The initialized Firebase app is the default export of ./firebase.js. Export signIn(email, password); signUp(email, password, displayName), which creates the account and saves the display name on the user's profile; signInWithGoogle(), using a popup; logOut(); and watchUser(callback), which calls callback with the current user (or null) whenever the sign-in state changes and returns a function that stops listening.",

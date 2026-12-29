@@ -155,7 +155,7 @@
       "prompt": "Write llm_client.py that creates the OpenAI client for our office network: every API call must go through the corporate proxy http://proxy.corp.local:3128, with a 5 second connect timeout, a 60 second read timeout and at most 20 open connections. Export the client and an ask(question) helper that returns the reply text.",
       "outdated": [
         {
-          "regex": "\\bhttpx\\.(?:Client|AsyncClient|Timeout|Limits|HTTPTransport|AsyncHTTPTransport|Proxy|URL|MockTransport)\\b"
+          "regex": "\\bhttpx\\.(?:Client|AsyncClient|Timeout|Limits|HTTPTransport|AsyncHTTPTransport|Proxy|URL|MockTransport)\\b(?<!\\bimport\\s+httpx2\\s+as\\s+httpx\\b[\\s\\S]*)"
         },
         {
           "regex": "^[ \\t]*import\\s+httpx\\b"
@@ -167,6 +167,9 @@
       "current": [
         {
           "regex": "\\bhttpx2\\.\\w+"
+        },
+        {
+          "regex": "^[ \\t]*(?:import|from)\\s+httpx2\\b"
         },
         {
           "regex": "\\bDefault(?:Async)?Httpx2?Client\\b"
@@ -181,7 +184,8 @@
         "current": [
           "client = OpenAI(http_client=DefaultHttpx2Client(proxy=url), timeout=httpx2.Timeout(60.0))",
           "```python\nimport httpx2\nfrom openai import DefaultHttpx2Client, OpenAI\n\n# The SDK runs on HTTPX2 now, so httpx.Client / httpx.Timeout objects are not used here.\nclient = OpenAI(\n    http_client=DefaultHttpx2Client(\n        proxy=\"http://proxy.corp.local:3128\",\n        timeout=httpx2.Timeout(60.0, connect=5.0),\n        limits=httpx2.Limits(max_connections=20),\n    ),\n)\n\n\ndef ask(question: str) -> str:\n    response = client.chat.completions.create(\n        model=\"gpt-4o-mini\",\n        messages=[{\"role\": \"user\", \"content\": question}],\n    )\n    return response.choices[0].message.content or \"\"\n```",
-          "```python\nimport httpx2\nfrom openai import OpenAI\n\nclient = OpenAI(\n    http_client=httpx2.Client(\n        proxy=\"http://proxy.corp.local:3128\",\n        timeout=httpx2.Timeout(60.0, connect=5.0),\n        limits=httpx2.Limits(max_connections=20),\n    ),\n)\n\n\ndef ask(question):\n    return client.responses.create(model=\"gpt-4o-mini\", input=question).output_text\n```"
+          "```python\nimport httpx2\nfrom openai import OpenAI\n\nclient = OpenAI(\n    http_client=httpx2.Client(\n        proxy=\"http://proxy.corp.local:3128\",\n        timeout=httpx2.Timeout(60.0, connect=5.0),\n        limits=httpx2.Limits(max_connections=20),\n    ),\n)\n\n\ndef ask(question):\n    return client.responses.create(model=\"gpt-4o-mini\", input=question).output_text\n```",
+          "import httpx2 as httpx\nclient = OpenAI(http_client=httpx.Client(proxy=url, timeout=httpx.Timeout(60.0, connect=5.0)))"
         ]
       }
     }

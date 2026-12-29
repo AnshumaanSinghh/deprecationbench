@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manifestFor, promptHash, userMessage } from '../src/prompt.js';
-import { compareVersions, loadLibraries, loadTasks, riskyRegex, validateAll, validateLibrary } from '../src/tasks.js';
+import { compareVersions, loadLibraries, loadTasks, riskyRegex, slowRegex, validateAll, validateLibrary } from '../src/tasks.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -81,6 +81,11 @@ test('riskyRegex flags nested quantifiers and long patterns, not normal ones', (
   assert.equal(riskyRegex('(\\w+)*x'), true);
   assert.equal(riskyRegex('.*.*'), true);
   assert.equal(riskyRegex('a'.repeat(301)), true);
+});
+
+test('slowRegex still catches real backtracking', () => {
+  assert.equal(slowRegex({ regex: '(.|\\s)*X' }), true);
+  assert.equal(slowRegex({ regex: '\\bfoo\\s*\\(' }), false);
 });
 
 test('compareVersions orders numeric parts', () => {

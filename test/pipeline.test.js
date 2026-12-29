@@ -133,7 +133,10 @@ test('the site builds before any results exist', async () => {
     const r = await run(process.execPath, ['scripts/build-site.mjs', '--out', 'site-out'], { cwd: dir });
     assert.match(r.stdout, /no results yet/);
     const index = fs.readFileSync(path.join(dir, 'site-out', 'index.html'), 'utf8');
-    assert.match(index, /First results are being prepared/);
+    assert.match(index, /No model results have been published yet/);
+    assert.match(index, /0 tested so far/);
+    assert.doesNotMatch(index, /<th[^>]*>Up to date<|class="chart"/, 'no empty leaderboard');
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, 'site-out', 'methodology.html'), 'utf8'), /Every raw answer is committed/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

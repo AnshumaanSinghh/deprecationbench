@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Run the benchmark: ask each model every task, and save each answer in results/raw/.
 //
-//   npm run estimate                         # cost estimate for the default models, no API calls
+//   npm run estimate                         # cost estimate for the default models, no model calls
 //   OPENROUTER_API_KEY=... npm run bench     # run every model in models.json
 //   npm run bench -- --models anthropic/claude-haiku-5.5,openai/gpt-6-luna --tasks react-router,pandas
 //

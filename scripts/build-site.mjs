@@ -4,8 +4,8 @@
 //   node scripts/build-site.mjs [--out dist] [--samples 1]
 //
 // Answers are graded here, from results/raw/, so the site always reflects the current
-// patterns. Before the first run the site still builds: it shows the task catalog and
-// says the results are pending.
+// patterns. Before the first run the site still builds: it says that no model results
+// have been published and shows the task catalog instead of a leaderboard.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -115,7 +115,9 @@ const oldest = tasks.reduce((a, t) => (t.released < a ? t.released : a), '9999')
 const intro = `<p class="lede">${tasks.length} real breaking changes in ${libraries.length} popular libraries (${ecoCount('npm')} npm, ${ecoCount('pypi')} PyPI). Each model is asked to write ordinary code in a project whose manifest shows the current version. If it reaches for the API the library removed or replaced, the answer is outdated. Every change is quoted from the library's own migration guide or changelog.</p>`;
 
 function indexPage() {
-  let body = `<h1>Which AI coding model writes the most outdated code?</h1>${intro}`;
+  let body = `<h1>Which AI coding model writes the most outdated code?</h1>`;
+  if (!hasResults) body += `<div class="callout"><b>No model results have been published yet.</b> No model has been scored, so there is no ranking here. What you can use today: ${tasks.length} sourced tasks, the grader and the test harness. To run it yourself you need an OpenRouter key, and model calls cost money: <code>npm run estimate</code> prints the expected cost first. <a href="methodology.html">How it works</a>.</div>`;
+  body += intro;
   if (hasResults) {
     const best = ranked[0];
     const worst = ranked.at(-1);
@@ -129,9 +131,8 @@ function indexPage() {
     if (results.partial.length) body += `<p class="muted small">Not ranked: ${results.partial.map((m) => `${esc(m.label)} (${why(m)})`).join(', ')}.</p>`;
     if (results.pending.length) body += `<p class="muted small">Not run yet: ${results.pending.map((m) => esc(m.label)).join(', ')}.</p>`;
   } else {
-    body += `<div class="callout"><b>First results are being prepared.</b> The tasks, the grader and the harness are public; the leaderboard appears here after the first run. You can run it yourself with one OpenRouter key: <code>OPENROUTER_API_KEY=… npm run bench</code>. <a href="methodology.html">How it works</a>.</div>`;
-    body += `<div class="kpis"><div class="kpi"><b>${tasks.length}</b><span>tasks</span></div><div class="kpi"><b>${libraries.length}</b><span>libraries</span></div><div class="kpi"><b>${modelList.models.length}</b><span>models in the first run</span></div><div class="kpi"><b>${year(oldest)}–${year(tasks.reduce((a, t) => (t.released > a ? t.released : a), '0000'))}</b><span>when the changes shipped</span></div></div>`;
-    body += `<h2>Models in the first run</h2><ul>${modelList.models.map((m) => `<li>${esc(m.label)} <span class="muted">(${esc(m.vendor)})</span></li>`).join('')}</ul>`;
+    body += `<div class="kpis"><div class="kpi"><b>${tasks.length}</b><span>tasks</span></div><div class="kpi"><b>${libraries.length}</b><span>libraries</span></div><div class="kpi"><b>${modelList.models.length}</b><span>models planned for the first run, 0 tested so far</span></div><div class="kpi"><b>${year(oldest)}–${year(tasks.reduce((a, t) => (t.released > a ? t.released : a), '0000'))}</b><span>when the changes shipped</span></div></div>`;
+    body += `<h2>Models planned for the first run (not tested yet)</h2><ul>${modelList.models.map((m) => `<li>${esc(m.label)} <span class="muted">(${esc(m.vendor)})</span></li>`).join('')}</ul>`;
     body += `<h2>A few of the tasks</h2><ul class="task-list">${tasks
       .filter((_, i) => i % Math.max(1, Math.floor(tasks.length / 8)) === 0)
       .slice(0, 8)
@@ -139,7 +140,7 @@ function indexPage() {
       .join('')}</ul><p><a href="tasks/index.html">All ${tasks.length} tasks →</a></p>`;
   }
   body += `<h2>How it works</h2><ol><li>Each task is a change from the library's official migration guide or changelog, quoted on the task page.</li><li>The model sees the project's <code>package.json</code> or <code>requirements.txt</code> with the current version, and a plain request that never names the old or new API.</li><li>Code blocks are graded with patterns for the old and the new API, after comments are removed. <a href="methodology.html">Details and limits</a>.</li></ol>`;
-  return page({ title: 'DeprecationBench: which AI coding model writes the most outdated code?', description: `${tasks.length} real breaking changes in ${libraries.length} popular libraries. How often each AI coding model still writes the removed API.`, body, canonical: SITE, active: 'home' });
+  return page({ title: 'DeprecationBench: which AI coding model writes the most outdated code?', description: `${tasks.length} real breaking changes in ${libraries.length} popular libraries. ${hasResults ? 'How often each AI coding model still writes the removed API.' : 'An open benchmark for AI coding models. No model results published yet.'}`, body, canonical: SITE, active: 'home' });
 }
 
 function tasksIndex() {
@@ -159,7 +160,7 @@ function tasksIndex() {
     })
     .join('\n');
   const legend = hasResults ? `<div class="legend"><span><span class="dot current"></span> current</span><span><span class="dot outdated"></span> outdated</span><span><span class="dot"></span> unclear or not run</span><span>One dot per model, in leaderboard order.</span></div>` : '';
-  const body = `<h1>All ${tasks.length} tasks</h1><p class="lede">Every task is a breaking change quoted from the library's own documentation. Open one to see the exact prompt, the patterns, and every model's answer.</p>${legend}${groups}`;
+  const body = `<h1>All ${tasks.length} tasks</h1><p class="lede">Every task is a breaking change quoted from the library's own documentation. Open one to see the exact prompt and the patterns${hasResults ? ", and every model's answer" : ''}.</p>${legend}${groups}`;
   return page({ title: `All ${tasks.length} tasks · DeprecationBench`, description: `The ${tasks.length} breaking changes DeprecationBench tests, across ${libraries.length} libraries.`, depth: 1, body, canonical: `${SITE}tasks/`, active: 'tasks' });
 }
 
@@ -236,10 +237,10 @@ function methodologyPage() {
 <h2>Reproduce it</h2>
 <pre><code>git clone https://github.com/AnshumaanSinghh/deprecationbench
 cd deprecationbench
-npm run estimate                      # cost estimate, no API calls
+npm run estimate                      # cost estimate, no model calls
 OPENROUTER_API_KEY=… npm run bench    # every model in models.json
 npm run site                          # build this site into dist/</code></pre>
-<p>Every raw answer is committed in <code>results/raw/</code>, so anyone can re-grade without spending anything.</p>`;
+<p>${hasResults ? 'Every raw answer is committed in <code>results/raw/</code>, so anyone can re-grade without spending anything.' : 'No model results have been published yet. When a run is published, every raw answer will be committed in <code>results/raw/</code>, so anyone can re-grade without spending anything.'}</p>`;
   return page({ title: 'Methodology · DeprecationBench', description: 'How DeprecationBench picks breaking changes, prompts models and grades their code.', body, canonical: `${SITE}methodology.html`, active: 'method' });
 }
 
@@ -248,7 +249,7 @@ write('tasks/index.html', tasksIndex());
 for (const t of tasks) write(taskHref(t), taskPage(t));
 for (const m of ranked) write(modelHref(m), modelPage(m));
 write('methodology.html', methodologyPage());
-write('404.html', page({ title: 'Not found · DeprecationBench', description: 'Page not found.', baseHref: '/deprecationbench/', body: '<h1>Not found</h1><p><a href="index.html">Go to the leaderboard</a>.</p>' }));
+write('404.html', page({ title: 'Not found · DeprecationBench', description: 'Page not found.', baseHref: '/deprecationbench/', body: '<h1>Not found</h1><p><a href="index.html">Go to the home page</a>.</p>' }));
 
 const summary = {
   generated: new Date().toISOString(),

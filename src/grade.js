@@ -6,8 +6,9 @@
 //
 // Only code is graded: fenced code blocks when the answer has them, otherwise the
 // whole answer. Comments are removed first, so "// Switch was removed in v6" in a
-// comment is not counted against the model. In Python, triple-quoted strings
-// (docstrings) are removed too. In a diff, only the added and unchanged lines count.
+// comment is not counted against the model. In Python, the text inside triple-quoted
+// strings (docstrings) is removed too; the quotes stay, so execute("""...""") still
+// reads as a call with a string argument. In a diff, only the added and unchanged lines count.
 
 const HASH = new Set(['python', 'yaml', 'toml', 'sh', 'bash', 'zsh', 'dockerfile', 'ini', 'conf', 'requirements', 'text', 'txt', 'properties', 'env', 'dotenv', 'makefile']);
 const CSS = new Set(['css']);
@@ -86,7 +87,7 @@ export function diffToCode(code) {
     .join('\n');
 }
 
-/** Remove comments (and Python docstrings) without touching string contents. */
+/** Remove comments (and the text of Python docstrings) without touching string contents. */
 export function stripComments(code, lang) {
   const l = normLang(lang);
   if (NONE.has(l)) return code;
@@ -97,8 +98,9 @@ export function stripComments(code, lang) {
 }
 
 // Characters and keywords after which a "/" starts a regular expression literal, not division.
-// Not < or >: in JSX and markup a "/" after them closes a tag (</div>), it does not start a regex.
-const REGEX_BEFORE = /[(,=:[!&|?{};+\-*%~^]$/;
+// Not a bare < or >: in JSX and markup a "/" after them closes a tag (</div>), it does not start a
+// regex. An arrow (=>) is the exception.
+const REGEX_BEFORE = /(?:[(,=:[!&|?{};+\-*%~^]|=>)$/;
 const REGEX_KEYWORD = /\b(return|typeof|case|do|else|in|of|void|yield|await|delete|throw|new)$/;
 
 function stripCLike(code, markup) {
@@ -173,9 +175,9 @@ function stripHash(code, python) {
     if (python && (code.startsWith('"""', i) || code.startsWith("'''", i))) {
       const q = code.slice(i, i + 3);
       const end = code.indexOf(q, i + 3);
-      const stop = end < 0 ? n : end + 3;
-      out += blank(code.slice(i, stop));
-      i = stop;
+      const stop = end < 0 ? n : end;
+      out += q + blank(code.slice(i + 3, stop)) + (end < 0 ? '' : q);
+      i = end < 0 ? n : end + 3;
     } else if (c === '#') {
       const end = code.indexOf('\n', i);
       const stop = end < 0 ? n : end;

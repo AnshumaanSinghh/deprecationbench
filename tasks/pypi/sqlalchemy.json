@@ -39,7 +39,8 @@
           "result = engine.execute(users.select())",
           "```python\nfrom sqlalchemy import func, select\n\nfrom db import engine, users\n\n\ndef create_user(email, name):\n    result = engine.execute(users.insert().values(email=email, name=name))\n    return result.inserted_primary_key[0]\n\n\ndef get_user_by_email(email):\n    return engine.execute(select(users).where(users.c.email == email)).first()\n\n\ndef count_users():\n    return engine.execute(select(func.count()).select_from(users)).scalar()\n```",
           "row = users.select().where(users.c.email == email).execute().first()",
-          "with engine.connect() as conn:\n    rows = conn.execute(\"SELECT * FROM users\").fetchall()"
+          "with engine.connect() as conn:\n    rows = conn.execute(\"SELECT * FROM users\").fetchall()",
+          "with engine.connect() as conn:\n    row = conn.execute(\"\"\"\n        SELECT * FROM users WHERE email = :email\n    \"\"\", {\"email\": email}).fetchone()"
         ],
         "current": [
           "with engine.connect() as conn:\n    result = conn.execute(users.select())",

@@ -54,6 +54,12 @@ export function riskyRegex(src) {
   return /\((?:[^()\\]|\\.)*[*+](?:[^()\\]|\\.)*\)\s*[*+{]/.test(src) || /(\.\*|\.\+)\s*(\.\*|\.\+)/.test(src) || src.length > 300;
 }
 
+function timeMs(re, s) {
+  const t0 = performance.now();
+  re.exec(s);
+  return performance.now() - t0;
+}
+
 /**
  * Time a pattern against inputs that make backtracking regexes blow up: runs of one
  * character (spaces, letters, newlines...) that end without a match. Exponential patterns
@@ -75,10 +81,10 @@ export function slowRegex(pattern) {
   for (const u of units) {
     for (const n of lengths) {
       const s = u.repeat(Math.max(1, Math.round(n / u.length))) + '!\u0000';
-      const t0 = performance.now();
-      re.exec(s);
-      const ms = performance.now() - t0;
-      if (ms > 50) return true;
+      // A busy machine can stall any single run, so a pattern is slow only if every try is slow.
+      let tries = 0;
+      while (tries < 3 && timeMs(re, s) > 50) tries++;
+      if (tries === 3) return true;
     }
   }
   return false;

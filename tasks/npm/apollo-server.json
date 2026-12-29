@@ -46,7 +46,7 @@
       "released": "2025-07-17",
       "kind": "renamed",
       "source": {
-        "url": "https://www.apollographql.com/docs/apollo-server/migration",
+        "url": "https://www.apollographql.com/docs/apollo-server/migration-from-v4",
         "quote": "In Apollo Server 5, integrating with Express works the same way as integrating with any other web framework: you need to install a separate integration package."
       },
       "language": "js",
